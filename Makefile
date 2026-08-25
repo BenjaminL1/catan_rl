@@ -1,4 +1,4 @@
-.PHONY: check-env install install-gui install-all test test-unit test-integration test-all ac3-continuity lint format typecheck train bench clean smoke-train rust-setup rust-build rust-test rust-bench rust-clean
+.PHONY: check-env install install-gui install-all test test-unit draft-search-full test-integration test-all ac3-continuity lint format typecheck train bench clean smoke-train rust-setup rust-build rust-test rust-bench rust-clean
 
 PYTHON ?= python
 
@@ -19,8 +19,16 @@ install-all:
 
 test: test-unit
 
+# ``-m "not draft_search_full"`` is load-bearing, not decoration: registering a
+# marker excludes nothing by itself, and V4-D1 requires the full draft-search
+# pass to stay out of the default unit run. Use ``make draft-search-full``.
 test-unit:
-	pytest tests/unit -v
+	pytest tests/unit -v -m "not draft_search_full"
+
+# The opt-in full draft-search pass (spec setup-scorer-v4-and-deciding-exam,
+# L3). Minutes, not seconds — see the module docstring for the measured cost.
+draft-search-full:
+	pytest tests/unit -v -m draft_search_full
 
 # Acceptance criterion 3 (spec setup-scorer-and-blind-reveal): the pilot
 # regression-continuity read. The label corpus and the pilot shard manifest are

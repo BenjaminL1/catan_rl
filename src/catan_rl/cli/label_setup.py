@@ -39,7 +39,10 @@ Modes (spec ``setup-scorer-and-blind-reveal``):
     without it the most recent ENDED session holding N boards of original
     labels is chosen.
   - ``--scorer-weights <path>`` loads a fitted scorer; after each SUBMIT an
-    overlay shows its top-1 (plus top-3 dimmed) beside your pick.
+    overlay shows its top-1 (plus top-3 dimmed) beside your pick. EITHER
+    artifact kind loads (static, or the per-position POOLED head V4-D3 freezes
+    for ladder rungs 1-2), but a pooled artifact carries no road head and so
+    may only be used with ``--no-reveal``.
   - ``--no-reveal`` is the D3 anchoring CONTROL: the scorer is not shown and the
     rows carry no scorer fields at all. At least 20% of fresh exam picks must
     come from these sessions, and the D4 gate REFUSES to pass below that. It
@@ -66,7 +69,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 from catan_rl.labeling.session import LabelingSession
 from catan_rl.labeling.store import REVEAL_MODE_NO_REVEAL, REVEAL_MODE_REVEAL
 from catan_rl.labeling.ui import LabelingUI
-from catan_rl.setup_phase.scorer import load_weights
+from catan_rl.setup_phase.pooled_fit import load_artifact
 
 
 def main() -> int:
@@ -170,7 +173,26 @@ def main() -> int:
             "reveal anchors the owner on the scorer mid-measurement. To do both "
             "in one sitting, fold a few boards in with --replay-boards N instead."
         )
-    scorer = load_weights(args.scorer_weights) if args.scorer_weights else None
+    # EITHER artifact kind (V4-D3): the deciding exam is labeled against the
+    # frozen PRIMARY, and the primary is whichever rung won selection. L1/L2
+    # freeze a per-position pooled head, which is not a ``SetupScorer`` — so a
+    # loader that only understood the static kind would make a pooled freeze
+    # unlabelable, i.e. would make Tier 2 unreachable for two of the four rungs.
+    artifact = load_artifact(args.scorer_weights) if args.scorer_weights else None
+    if artifact is not None and artifact.is_pooled and not args.no_reveal:
+        # The REVEAL path needs both heads on the board — the overlay rings the
+        # scorer's settlement AND its road — and a pooled artifact carries a
+        # settlement head only. Refusing beats revealing half an opinion, and
+        # the deciding session is ``--no-reveal`` by construction (V4-D3), so
+        # this is not a mode Tier 2 needs.
+        parser.error(
+            f"{args.scorer_weights} is a per-position POOLED artifact (kind "
+            f"{artifact.kind!r}), which carries no road head and cannot drive "
+            f"the post-submit reveal. Pass --no-reveal (the D3 control arm, and "
+            f"the mode the V4-D3 deciding exam is labeled in), or point "
+            f"--scorer-weights at a static artifact."
+        )
+    scorer = artifact.static if artifact is not None else None
     reveal_mode = REVEAL_MODE_NO_REVEAL if args.no_reveal else REVEAL_MODE_REVEAL
 
     session = LabelingSession(
@@ -180,7 +202,10 @@ def main() -> int:
         replay_of_session=args.replay_session,
         replay_boards=args.replay_boards,
         reveal_mode=reveal_mode,
-        scorer_version=None if scorer is None else scorer.version,
+        # From the ARTIFACT, not from ``scorer``: a pooled artifact leaves
+        # ``scorer`` None (it cannot reveal), and a control session whose
+        # manifest stamps no version contributes 0% toward D3's 20% bar.
+        scorer_version=None if artifact is None else artifact.version,
     )
     session.start()
     print(

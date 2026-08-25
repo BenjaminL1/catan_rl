@@ -7,6 +7,7 @@ is the ARITHMETIC and the refusals.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -19,8 +20,18 @@ from catan_rl.setup_phase.fit import fit_scorer
 from catan_rl.setup_phase.gate import (
     CLEAR_TOP1_BAR,
     CLEAR_TOP1_CI_FLOOR,
+    EXAM_MODE_BLIND_FORWARD,
+    EXAM_MODE_RETROSPECTIVE,
+    EXAM_MODE_STAMP,
     KILL_BAR_PICKS,
+    MEASURED_FIT_OPTIMISM_CLEAR_TOP1,
+    MEASURED_FIT_OPTIMISM_NLL,
     MIN_CLEAR_PICKS,
+    RELATIONAL_WEIGHT_NAMES,
+    RELATIONAL_WEIGHTS_FROM_CANDIDATE,
+    RELATIONAL_WEIGHTS_FROM_SCORER,
+    RELATIONAL_WEIGHTS_NONE_IN_DESIGN,
+    RELATIONAL_WEIGHTS_UNPUBLISHED,
     GateError,
     clarity_report,
     evaluate_gate,
@@ -31,7 +42,11 @@ from catan_rl.setup_phase.gate import (
     scorer_version_of,
     session_metadata,
 )
-from catan_rl.setup_phase.scorer import PickGrade
+from catan_rl.setup_phase.scorer import (
+    DRAFT_SEARCH_ARTIFACT_VERSION,
+    PickGrade,
+)
+from catan_rl.setup_phase.scorer_features import V4_EXTRA_FEATURE_NAMES
 
 
 def _flat_grades(n: int, *, log_prob: float = -5.0, agree: bool = False) -> list[PickGrade]:
@@ -568,3 +583,501 @@ class TestClearStrictnessBar:
         assert clear["status"] == "unmeasured"
         assert clear["satisfied"] is False
         assert clear["min_picks"] == MIN_CLEAR_PICKS == 10
+
+
+# ---------------------------------------------------------------------------
+# V4-D3 / V4-D4 / V4-D6: exam modes, gate eligibility, divergence, kill basis
+# ---------------------------------------------------------------------------
+def _passing_baseline(n: int) -> list[PickGrade]:
+    """A baseline the ``exam_agreeing`` scorer beats decisively on every clause."""
+    return _flat_grades(n, log_prob=-40.0, agree=False)
+
+
+@pytest.fixture()
+def exam_agreeing(tmp_path: Path):
+    """An exam the scorer genuinely PASSES: the owner picks the scorer's top-1.
+
+    Needed for one thing only, and it is the hardest half of acceptance
+    criterion 3: "retrospective mode provably cannot emit ``passes: true``" is
+    a claim about the MODE. Demonstrating it on data that fails anyway would
+    prove nothing, so the input has to be one that really does pass in stamp
+    mode — every clause met, ``passes: true`` — before the mode is changed.
+    """
+    seed_session = LabelingSession(data_dir=tmp_path, labeler_id="ben", session_seed=5)
+    seed_session.start()
+    for _ in range(4):
+        scenario = seed_session.current_scenario()
+        assert scenario is not None
+        pick = _legal_pair(scenario)
+        seed_session.submit(settlement_vertex=pick[0], road_edge=pick[1])
+    seed_session.quit()
+    scorer = fit_scorer(
+        load_scenarios(tmp_path / "scenarios.jsonl"), version="v1", seed=0, iters=30
+    ).scorer
+
+    for mode, seed in (("reveal", 21), ("no_reveal", 22)):
+        session = LabelingSession(
+            data_dir=tmp_path,
+            labeler_id="ben",
+            session_seed=seed,
+            reveal_mode=mode,
+            scorer_version="v1",
+        )
+        session.start()
+        for _ in range(PICKS_PER_ARM):
+            scenario = session.current_scenario()
+            assert scenario is not None
+            scores = scorer.score_vertices(
+                scenario.game.board,
+                scenario.prior_picks,
+                int(scenario.acting_player_idx),
+                scenario.legal_settlement_corners,
+            )
+            vertex = int(np.argmax(np.where(np.isfinite(scores), scores, -np.inf)))
+            edge = int(np.flatnonzero(scenario.compute_legal_road_edges(vertex))[0])
+            session.submit(
+                settlement_vertex=vertex,
+                road_edge=edge,
+                scorer_fields=(
+                    {
+                        "scorer_version": "v1",
+                        "scorer_top1": vertex,
+                        "scorer_rank_of_pick": 1,
+                        "agree": True,
+                        "reveal_mode": "reveal",
+                    }
+                    if mode == "reveal"
+                    else None
+                ),
+                pick_clarity="clear",
+            )
+        session.quit()
+    return tmp_path, load_scenarios(tmp_path / "scenarios.jsonl"), scorer
+
+
+class TestExamModes:
+    def test_stamp_is_the_default_and_reproduces_the_pre_v4_report(self, exam) -> None:
+        tmp_path, rows, scorer = exam
+        meta = session_metadata(tmp_path)
+        n = len(fresh_exam_picks(rows, meta))
+        default = evaluate_gate(
+            rows,
+            scorers_by_version={"v1": scorer},
+            baseline_grades=_passing_baseline(n),
+            session_meta=meta,
+            min_fresh_picks=4,
+        )
+        explicit = evaluate_gate(
+            rows,
+            scorers_by_version={"v1": scorer},
+            baseline_grades=_passing_baseline(n),
+            session_meta=meta,
+            min_fresh_picks=4,
+            exam_mode=EXAM_MODE_STAMP,
+        )
+        assert default["exam"]["mode"] == EXAM_MODE_STAMP
+        assert default["overall"] == explicit["overall"]
+        assert default["gate_eligible"] is True
+
+    def test_an_unknown_mode_is_refused(self, exam) -> None:
+        tmp_path, rows, scorer = exam
+        with pytest.raises(GateError, match="unknown exam_mode"):
+            evaluate_gate(
+                rows,
+                scorers_by_version={"v1": scorer},
+                baseline_grades=_flat_grades(2 * PICKS_PER_ARM),
+                session_meta=session_metadata(tmp_path),
+                exam_mode="whatever",
+            )
+
+    def test_stamp_mode_refuses_a_candidate_version(self, exam) -> None:
+        tmp_path, rows, scorer = exam
+        with pytest.raises(GateError, match="candidate_version belongs to"):
+            evaluate_gate(
+                rows,
+                scorers_by_version={"v1": scorer},
+                baseline_grades=_flat_grades(2 * PICKS_PER_ARM),
+                session_meta=session_metadata(tmp_path),
+                exam_mode=EXAM_MODE_STAMP,
+                candidate_version="v1",
+            )
+
+    def test_blind_forward_needs_a_named_candidate(self, exam) -> None:
+        tmp_path, rows, scorer = exam
+        with pytest.raises(GateError, match="candidate_version must name it"):
+            evaluate_gate(
+                rows,
+                scorers_by_version={"v1": scorer},
+                baseline_grades=_flat_grades(2 * PICKS_PER_ARM),
+                session_meta=session_metadata(tmp_path),
+                exam_mode=EXAM_MODE_BLIND_FORWARD,
+            )
+
+    def test_blind_forward_refuses_an_unknown_candidate(self, exam) -> None:
+        tmp_path, rows, scorer = exam
+        with pytest.raises(GateError, match="no matching fitted scorer"):
+            evaluate_gate(
+                rows,
+                scorers_by_version={"v1": scorer},
+                baseline_grades=_flat_grades(2 * PICKS_PER_ARM),
+                session_meta=session_metadata(tmp_path),
+                exam_mode=EXAM_MODE_BLIND_FORWARD,
+                candidate_version="v2",
+            )
+
+    def test_blind_forward_keys_relational_weights_by_the_candidate(self, exam) -> None:
+        """The D6 amendment: one grader, so the published weights are keyed by
+        the artifact that graded — not by a label-time stamp naming a scorer
+        that graded nothing."""
+        tmp_path, rows, scorer = exam
+        meta = session_metadata(tmp_path)
+        n = len(fresh_exam_picks(rows, meta))
+        report = evaluate_gate(
+            rows,
+            scorers_by_version={"v1": scorer, "cand": scorer},
+            baseline_grades=_passing_baseline(n),
+            session_meta=meta,
+            min_fresh_picks=4,
+            exam_mode=EXAM_MODE_BLIND_FORWARD,
+            candidate_version="cand",
+        )
+        assert list(report["relational_weights"]) == ["cand"]
+        assert report["exam"]["d6_amendment"] is not None
+        assert report["gate_eligible"] is True
+
+    def test_the_relational_whitelist_covers_the_l2_columns(self) -> None:
+        for name in V4_EXTRA_FEATURE_NAMES:
+            assert name in RELATIONAL_WEIGHT_NAMES
+        for name in ("opponent_new_resources", "opponent_best_margin", "scarcity_starve"):
+            assert name in RELATIONAL_WEIGHT_NAMES
+
+
+class TestRetrospectiveCannotPass:
+    """Acceptance criterion 3's hardest clause.
+
+    A mode that merely HAPPENS to fail on today's data is not the requirement,
+    so this is constructed from an input that PASSES in stamp mode and asserts
+    the same input reports ``passes: false`` and ``gate_eligible: false`` in
+    retrospective mode.
+    """
+
+    def _both(self, exam_agreeing):
+        tmp_path, rows, scorer = exam_agreeing
+        meta = session_metadata(tmp_path)
+        n = len(fresh_exam_picks(rows, meta))
+        common = dict(
+            scorers_by_version={"v1": scorer},
+            baseline_grades=_passing_baseline(n),
+            session_meta=meta,
+            min_fresh_picks=4,
+        )
+        stamped = evaluate_gate(rows, **common)
+        retro = evaluate_gate(
+            rows,
+            **(common | {"baseline_grades": _passing_baseline(n)}),
+            exam_mode=EXAM_MODE_RETROSPECTIVE,
+            candidate_version="v1",
+        )
+        return stamped, retro
+
+    def test_the_input_really_does_pass_in_stamp_mode(self, exam_agreeing) -> None:
+        stamped, _retro = self._both(exam_agreeing)
+        assert stamped["passes"] is True
+        assert all(stamped["pass_clauses"].values())
+
+    def test_the_same_input_cannot_pass_in_retrospective_mode(self, exam_agreeing) -> None:
+        stamped, retro = self._both(exam_agreeing)
+        assert retro["passes"] is False
+        assert retro["gate_eligible"] is False
+        assert retro["exam"]["gate_eligible"] is False
+        # And it is not failing because a CLAUSE failed — every clause is met.
+        assert retro["exam"]["clauses_met"] is True
+        assert all(retro["pass_clauses"].values())
+        assert stamped["pass_clauses"] == retro["pass_clauses"]
+
+    def test_the_measured_optimism_is_printed_in_the_report_body(self, exam_agreeing) -> None:
+        _stamped, retro = self._both(exam_agreeing)
+        assert retro["exam"]["measured_optimism"] == {
+            "nll_nats": MEASURED_FIT_OPTIMISM_NLL,
+            "clear_top1_pp": MEASURED_FIT_OPTIMISM_CLEAR_TOP1,
+        }
+        assert "may be cited as an exam result" in retro["exam"]["note"]
+        assert str(MEASURED_FIT_OPTIMISM_NLL) in retro["exam"]["note"]
+
+    def test_the_kill_bar_basis_is_the_honest_one(self, exam_agreeing) -> None:
+        """V4-D4: under the pre-exam fit these picks ARE blind-forward, so the
+        counter counts them as such."""
+        stamped, retro = self._both(exam_agreeing)
+        assert retro["kill_bar"]["basis"] == "blind_forward_picks"
+        assert stamped["kill_bar"]["basis"] == "label_time_stamped_picks"
+
+
+class TestDivergenceStatus:
+    def test_two_arms_that_agree_report_not_divergent(self, exam) -> None:
+        tmp_path, rows, scorer = exam
+        meta = session_metadata(tmp_path)
+        n = len(fresh_exam_picks(rows, meta))
+        report = evaluate_gate(
+            rows,
+            scorers_by_version={"v1": scorer},
+            baseline_grades=_flat_grades(n),
+            session_meta=meta,
+            min_fresh_picks=4,
+        )
+        assert report["anchoring_control"]["divergence_status"] == "not_divergent"
+        assert report["anchoring_control"]["arms_divergent"] is False
+
+    def test_a_single_arm_set_is_untestable_not_a_vacuous_false(self, exam) -> None:
+        """The whole point of the third value: with one arm nothing was
+        compared, and ``arms_divergent: false`` there reads exactly like the
+        reassuring case where two arms WERE compared and agreed."""
+        tmp_path, rows, scorer = exam
+        meta = session_metadata(tmp_path)
+        reveal_only = [r for r in rows if reveal_arm(r, meta) != "no_reveal"]
+        n = len(fresh_exam_picks(reveal_only, meta))
+        report = evaluate_gate(
+            reveal_only,
+            scorers_by_version={"v1": scorer},
+            baseline_grades=_flat_grades(n),
+            session_meta=meta,
+            min_fresh_picks=4,
+        )
+        assert report["anchoring_control"]["divergence_status"] == "untestable_single_arm"
+        # Continuity keeps the KEY, not a false value: a vacuous ``false`` is
+        # exactly what the third value exists to deny.
+        assert "arms_divergent" in report["anchoring_control"]
+        assert report["anchoring_control"]["arms_divergent"] is None
+        # ...and the control clause still FAILS, so nothing is waved through.
+        assert report["pass_clauses"]["anchoring_control"] is False
+
+
+class TestPerPositionClarityBreakdown:
+    def test_every_position_is_broken_out_for_both_clarity_tags(self, exam) -> None:
+        """V4-D6 rider. The D4 clear bar read 66.7 / 25.0 / 29.4 / 42.1% across
+        positions — one aggregate hid four different stories."""
+        tmp_path, rows, scorer = exam
+        meta = session_metadata(tmp_path)
+        n = len(fresh_exam_picks(rows, meta))
+        report = evaluate_gate(
+            rows,
+            scorers_by_version={"v1": scorer},
+            baseline_grades=_flat_grades(n),
+            session_meta=meta,
+            min_fresh_picks=4,
+        )
+        breakdown = report["clarity_by_position"]
+        assert set(breakdown) == {"1", "2", "3", "4"}
+        for block in breakdown.values():
+            assert set(block) == {"clear", "close"}
+            assert set(block["clear"]) == {"scorer", "baseline"}
+        totals = sum(block["clear"]["scorer"]["n"] for block in breakdown.values())
+        assert totals == report["clarity"]["clear"]["scorer"]["n"]
+
+    def test_the_bar_is_still_read_on_the_pooled_subset_only(self, exam) -> None:
+        """Four per-position bars would be four chances to fail a gate that was
+        pre-registered with one."""
+        tmp_path, rows, scorer = exam
+        meta = session_metadata(tmp_path)
+        n = len(fresh_exam_picks(rows, meta))
+        report = evaluate_gate(
+            rows,
+            scorers_by_version={"v1": scorer},
+            baseline_grades=_flat_grades(n),
+            session_meta=meta,
+            min_fresh_picks=4,
+        )
+        for block in report["clarity_by_position"].values():
+            assert "satisfied" not in block["clear"]
+            assert "status" not in block["clear"]
+        assert set(report["pass_clauses"]) == {
+            "enough_picks",
+            "anchoring_control",
+            "overall_log_prob_ci_lower_gt_0",
+            "clear_top1_bar",
+        }
+
+
+class TestInjectedCandidateGrades:
+    """The pooled per-position head and the draft-search rung score through
+    their own paths; grades are grades, and making them impersonate a linear
+    ``SetupScorer`` to enter the gate would be the more coupled design."""
+
+    def test_injected_grades_are_used_verbatim(self, exam) -> None:
+        tmp_path, rows, _scorer = exam
+        meta = session_metadata(tmp_path)
+        picks = fresh_exam_picks(rows, meta)
+        injected = _flat_grades(len(picks), log_prob=-0.5, agree=True)
+        report = evaluate_gate(
+            rows,
+            scorers_by_version={},
+            baseline_grades=_flat_grades(len(picks), log_prob=-3.0),
+            session_meta=meta,
+            min_fresh_picks=4,
+            exam_mode=EXAM_MODE_RETROSPECTIVE,
+            candidate_version="L1",
+            candidate_grades=injected,
+        )
+        assert report["overall"]["paired"]["rate_a"] == pytest.approx(-0.5)
+        assert report["overall"]["paired"]["delta"] == pytest.approx(2.5)
+
+    def test_a_length_mismatch_is_refused(self, exam) -> None:
+        tmp_path, rows, _scorer = exam
+        meta = session_metadata(tmp_path)
+        with pytest.raises(GateError, match="candidate grades have"):
+            evaluate_gate(
+                rows,
+                scorers_by_version={},
+                baseline_grades=_flat_grades(2 * PICKS_PER_ARM),
+                session_meta=meta,
+                exam_mode=EXAM_MODE_RETROSPECTIVE,
+                candidate_version="L1",
+                candidate_grades=_flat_grades(3),
+            )
+
+    def test_a_candidate_with_no_flat_weight_vector_publishes_its_own(self, exam) -> None:
+        tmp_path, rows, _scorer = exam
+        meta = session_metadata(tmp_path)
+        picks = fresh_exam_picks(rows, meta)
+        report = evaluate_gate(
+            rows,
+            scorers_by_version={},
+            baseline_grades=_flat_grades(len(picks)),
+            session_meta=meta,
+            min_fresh_picks=4,
+            exam_mode=EXAM_MODE_RETROSPECTIVE,
+            candidate_version="L1",
+            candidate_grades=_flat_grades(len(picks)),
+            candidate_weights={"opponent_best_margin": 1.25, "pips_wood": 9.0},
+        )
+        # Whitelisted: the denial column is published, the pip column is not.
+        assert report["relational_weights"]["L1"] == {"opponent_best_margin": 1.25}
+
+    def test_a_candidate_that_publishes_nothing_gets_an_empty_block(self, exam) -> None:
+        """An empty block is honest; an invented one is not."""
+        tmp_path, rows, _scorer = exam
+        meta = session_metadata(tmp_path)
+        picks = fresh_exam_picks(rows, meta)
+        report = evaluate_gate(
+            rows,
+            scorers_by_version={},
+            baseline_grades=_flat_grades(len(picks)),
+            session_meta=meta,
+            min_fresh_picks=4,
+            exam_mode=EXAM_MODE_RETROSPECTIVE,
+            candidate_version="L1",
+            candidate_grades=_flat_grades(len(picks)),
+        )
+        assert report["relational_weights"]["L1"] == {}
+
+
+class TestRelationalWeightsStatus:
+    """An empty ``relational_weights`` block has three different causes.
+
+    In a COMMITTED report a bare ``{}`` cannot be told apart from "published,
+    and none of it was relational" — the same ambiguity ``divergence_status``
+    exists to remove beside ``arms_divergent``.
+    """
+
+    def _report(self, exam, **kwargs) -> dict:
+        tmp_path, rows, _scorer = exam
+        meta = session_metadata(tmp_path)
+        n = len(fresh_exam_picks(rows, meta))
+        return evaluate_gate(
+            rows,
+            baseline_grades=_flat_grades(n),
+            session_meta=meta,
+            min_fresh_picks=4,
+            **kwargs,
+        )
+
+    def test_weights_read_off_a_fitted_scorer_say_so(self, exam) -> None:
+        _tmp, _rows, scorer = exam
+        report = self._report(exam, scorers_by_version={"v1": scorer})
+        assert report["relational_weights_status"]["v1"] == RELATIONAL_WEIGHTS_FROM_SCORER
+        assert report["relational_weights"]["v1"]
+
+    def test_weights_handed_over_by_a_candidate_say_so(self, exam) -> None:
+        tmp_path, rows, _scorer = exam
+        meta = session_metadata(tmp_path)
+        n = len(fresh_exam_picks(rows, meta))
+        report = self._report(
+            exam,
+            scorers_by_version={},
+            exam_mode=EXAM_MODE_BLIND_FORWARD,
+            candidate_version="cand",
+            candidate_grades=_flat_grades(n, log_prob=-1.0, agree=True),
+            candidate_weights={"opponent_best_margin": 0.5},
+        )
+        assert report["relational_weights_status"]["cand"] == RELATIONAL_WEIGHTS_FROM_CANDIDATE
+
+    def test_a_candidate_that_publishes_NOTHING_is_distinguishable_from_zeros(self, exam) -> None:
+        """The residual hole: no explicit block and no ``SetupScorer``."""
+        tmp_path, rows, _scorer = exam
+        meta = session_metadata(tmp_path)
+        n = len(fresh_exam_picks(rows, meta))
+        unpublished = evaluate_gate(
+            rows,
+            scorers_by_version={},
+            baseline_grades=_flat_grades(n),
+            session_meta=meta,
+            min_fresh_picks=4,
+            exam_mode=EXAM_MODE_RETROSPECTIVE,
+            candidate_version="cand",
+            candidate_grades=_flat_grades(n, log_prob=-1.0, agree=True),
+        )
+        empty = evaluate_gate(
+            rows,
+            scorers_by_version={},
+            baseline_grades=_flat_grades(n),
+            session_meta=meta,
+            min_fresh_picks=4,
+            exam_mode=EXAM_MODE_RETROSPECTIVE,
+            candidate_version="cand",
+            candidate_grades=_flat_grades(n, log_prob=-1.0, agree=True),
+            candidate_weights={"pips_wheat": 1.0},  # published, none relational
+        )
+        assert unpublished["relational_weights"]["cand"] == {}
+        assert empty["relational_weights"]["cand"] == {}
+        assert unpublished["relational_weights_status"]["cand"] == RELATIONAL_WEIGHTS_UNPUBLISHED
+        assert empty["relational_weights_status"]["cand"] == RELATIONAL_WEIGHTS_NONE_IN_DESIGN
+        assert unpublished["relational_weights_status"] != empty["relational_weights_status"]
+
+
+class TestADraftSearchArtifactCannotGradeStatically:
+    """SHOULD-FIX (a): the ``v2d`` artifact holds the search's BEAM PRIOR.
+
+    Grading a pick by scoring that head directly measures a DIFFERENT MODEL and
+    reports the answer as the candidate's. The freeze script used to say so in a
+    provenance ``note``; a note does not raise.
+    """
+
+    def test_the_gate_refuses_a_v2d_scorer_in_scorers_by_version(self, exam) -> None:
+        tmp_path, rows, scorer = exam
+        meta = session_metadata(tmp_path)
+        n = len(fresh_exam_picks(rows, meta))
+        beam_prior = replace(scorer, version=DRAFT_SEARCH_ARTIFACT_VERSION)
+        with pytest.raises(GateError, match="DRAFT-SEARCH beam prior"):
+            evaluate_gate(
+                rows,
+                scorers_by_version={"v1": beam_prior},
+                baseline_grades=_flat_grades(n),
+                session_meta=meta,
+                min_fresh_picks=4,
+            )
+
+    def test_a_draft_search_PROVENANCE_block_is_refused_too(self, exam) -> None:
+        """Either signal alone must keep the refusal on: both are written by the
+        same freeze step, so requiring both would let one going missing
+        silently re-enable the wrong-model grading."""
+        tmp_path, rows, scorer = exam
+        meta = session_metadata(tmp_path)
+        n = len(fresh_exam_picks(rows, meta))
+        prior = replace(scorer, provenance={"draft_search": {"beam_width": 8}})
+        with pytest.raises(GateError, match="DRAFT-SEARCH beam prior"):
+            evaluate_gate(
+                rows,
+                scorers_by_version={"v1": prior},
+                baseline_grades=_flat_grades(n),
+                session_meta=meta,
+                min_fresh_picks=4,
+            )

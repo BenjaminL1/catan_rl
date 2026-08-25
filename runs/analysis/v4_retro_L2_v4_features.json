@@ -1,0 +1,920 @@
+{
+  "alpha": 0.05,
+  "anchoring_control": {
+    "arms_divergent": false,
+    "divergence_status": "not_divergent",
+    "fraction_no_reveal": 0.44086021505376344,
+    "gate_subset": "all_fresh_picks",
+    "n_no_reveal": 123,
+    "required_fraction": 0.2,
+    "satisfied": true
+  },
+  "arms": {
+    "no_reveal": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": 0.0024629304739348934,
+        "ci_upper": 0.20891918334720333,
+        "delta": 0.10569105691056911,
+        "n": 123,
+        "rate_a": 0.4715447154471545,
+        "rate_b": 0.36585365853658536
+      },
+      "label": "no_reveal",
+      "n": 123,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 9.38264112160374,
+        "ci_upper": 17.69442527070424,
+        "delta": 13.53853319615399,
+        "n": 123,
+        "rate_a": -1.6489947897689115,
+        "rate_b": -15.187527985922904
+      }
+    },
+    "reveal": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": 0.026327091639389122,
+        "ci_upper": 0.20444213912984166,
+        "delta": 0.11538461538461539,
+        "n": 156,
+        "rate_a": 0.4230769230769231,
+        "rate_b": 0.3076923076923077
+      },
+      "label": "reveal",
+      "n": 156,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 11.80674949099191,
+        "ci_upper": 18.169274536663327,
+        "delta": 14.98801201382762,
+        "n": 156,
+        "rate_a": -1.752632048839296,
+        "rate_b": -16.740644062666917
+      }
+    }
+  },
+  "by_position": {
+    "1": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": -0.12092264040854137,
+        "ci_upper": 0.14949406897996995,
+        "delta": 0.014285714285714285,
+        "n": 70,
+        "rate_a": 0.4714285714285714,
+        "rate_b": 0.45714285714285713
+      },
+      "label": "position_1",
+      "n": 70,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 3.682249910185273,
+        "ci_upper": 8.010622026863597,
+        "delta": 5.846435968524435,
+        "n": 70,
+        "rate_a": -1.5359590423098772,
+        "rate_b": -7.382395010834314
+      }
+    },
+    "2": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": -0.09736988396695957,
+        "ci_upper": 0.15451274110981672,
+        "delta": 0.02857142857142857,
+        "n": 70,
+        "rate_a": 0.2571428571428571,
+        "rate_b": 0.22857142857142856
+      },
+      "label": "position_2",
+      "n": 70,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 14.363400182130185,
+        "ci_upper": 28.55683281556969,
+        "delta": 21.46011649884994,
+        "n": 70,
+        "rate_a": -2.380359335340396,
+        "rate_b": -23.84047583419034
+      }
+    },
+    "3": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": 0.10221195044127598,
+        "ci_upper": 0.3835023352730097,
+        "delta": 0.24285714285714285,
+        "n": 70,
+        "rate_a": 0.5428571428571428,
+        "rate_b": 0.3
+      },
+      "label": "position_3",
+      "n": 70,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 8.297218329847427,
+        "ci_upper": 15.680603230936645,
+        "delta": 11.988910780392036,
+        "n": 70,
+        "rate_a": -1.4711037467191506,
+        "rate_b": -13.46001452711119
+      }
+    },
+    "4": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": 0.027530392751987126,
+        "ci_upper": 0.2913101869581578,
+        "delta": 0.15942028985507245,
+        "n": 69,
+        "rate_a": 0.5072463768115942,
+        "rate_b": 0.34782608695652173
+      },
+      "label": "position_4",
+      "n": 69,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 12.803547113196185,
+        "ci_upper": 23.50622187058354,
+        "delta": 18.154884491889863,
+        "n": 69,
+        "rate_a": -1.436484203690531,
+        "rate_b": -19.5913686955804
+      }
+    }
+  },
+  "calibration": {
+    "clear": {
+      "mean_top1_margin": 0.31402210483075066,
+      "median_top1_margin": 0.24332394366930304,
+      "n": 58
+    },
+    "close": {
+      "mean_top1_margin": 0.26411451042462514,
+      "median_top1_margin": 0.20590704504111382,
+      "n": 221
+    },
+    "note": "top-1 minus top-2 PROBABILITY under the scorer's masked softmax. High margin on 'close' picks or low margin on 'clear' picks maps a missing feature; it is a diagnostic, never part of the verdict."
+  },
+  "candidate": {
+    "ladder_rung": 2,
+    "n_parameters": 105,
+    "name": "L2_v4_features"
+  },
+  "clarity": {
+    "clear": {
+      "bar": 0.7,
+      "bar_read_on": "point_estimate_and_wilson_lower_bound",
+      "baseline": {
+        "ci_lower": 0.2962802636558508,
+        "ci_upper": 0.5420159183926219,
+        "n": 58,
+        "n_hits": 24,
+        "rate": 0.41379310344827586
+      },
+      "ci_floor": 0.5,
+      "metric": "scorer_top1_equals_owner",
+      "min_picks": 10,
+      "satisfied": false,
+      "scorer": {
+        "ci_lower": 0.5266777655563661,
+        "ci_upper": 0.764389106756383,
+        "n": 58,
+        "n_hits": 38,
+        "rate": 0.6551724137931034
+      },
+      "status": "below_bar"
+    },
+    "close": {
+      "baseline": {
+        "ci_lower": 0.5314952555949197,
+        "ci_upper": 0.6597506126019546,
+        "n": 221,
+        "n_hits": 132,
+        "rate": 0.5972850678733032
+      },
+      "metric": "owner_pick_in_scorer_top3",
+      "scorer": {
+        "ci_lower": 0.6568644572524786,
+        "ci_upper": 0.7745506407730286,
+        "n": 221,
+        "n_hits": 159,
+        "rate": 0.7194570135746606
+      }
+    }
+  },
+  "clarity_by_position": {
+    "1": {
+      "clear": {
+        "baseline": {
+          "ci_lower": 0.33716415626852947,
+          "ci_upper": 0.7544048188558738,
+          "n": 18,
+          "n_hits": 10,
+          "rate": 0.5555555555555556
+        },
+        "scorer": {
+          "ci_lower": 0.547854156643891,
+          "ci_upper": 0.9099907189781253,
+          "n": 18,
+          "n_hits": 14,
+          "rate": 0.7777777777777778
+        }
+      },
+      "close": {
+        "baseline": {
+          "ci_lower": 0.5772721195201042,
+          "ci_upper": 0.816700395922254,
+          "n": 52,
+          "n_hits": 37,
+          "rate": 0.7115384615384616
+        },
+        "scorer": {
+          "ci_lower": 0.6386621743047746,
+          "ci_upper": 0.8627573908036813,
+          "n": 52,
+          "n_hits": 40,
+          "rate": 0.7692307692307693
+        }
+      }
+    },
+    "2": {
+      "clear": {
+        "baseline": {
+          "ci_lower": 0.0,
+          "ci_upper": 0.4898908368575371,
+          "n": 4,
+          "n_hits": 0,
+          "rate": 0.0
+        },
+        "scorer": {
+          "ci_lower": 0.15003898900822643,
+          "ci_upper": 0.8499610109917736,
+          "n": 4,
+          "n_hits": 2,
+          "rate": 0.5
+        }
+      },
+      "close": {
+        "baseline": {
+          "ci_lower": 0.3827368801611623,
+          "ci_upper": 0.6172631198388376,
+          "n": 66,
+          "n_hits": 33,
+          "rate": 0.5
+        },
+        "scorer": {
+          "ci_lower": 0.39710591276659807,
+          "ci_upper": 0.631530373381967,
+          "n": 66,
+          "n_hits": 34,
+          "rate": 0.5151515151515151
+        }
+      }
+    },
+    "3": {
+      "clear": {
+        "baseline": {
+          "ci_lower": 0.1730972038696605,
+          "ci_upper": 0.5869963653218897,
+          "n": 17,
+          "n_hits": 6,
+          "rate": 0.35294117647058826
+        },
+        "scorer": {
+          "ci_lower": 0.5273820186078956,
+          "ci_upper": 0.904449556847314,
+          "n": 17,
+          "n_hits": 13,
+          "rate": 0.7647058823529411
+        }
+      },
+      "close": {
+        "baseline": {
+          "ci_lower": 0.5451852013795393,
+          "ci_upper": 0.7890778592830114,
+          "n": 53,
+          "n_hits": 36,
+          "rate": 0.6792452830188679
+        },
+        "scorer": {
+          "ci_lower": 0.6447372973723043,
+          "ci_upper": 0.865453689954747,
+          "n": 53,
+          "n_hits": 41,
+          "rate": 0.7735849056603774
+        }
+      }
+    },
+    "4": {
+      "clear": {
+        "baseline": {
+          "ci_lower": 0.23141891270569132,
+          "ci_upper": 0.6372409648119168,
+          "n": 19,
+          "n_hits": 8,
+          "rate": 0.42105263157894735
+        },
+        "scorer": {
+          "ci_lower": 0.2732980514803163,
+          "ci_upper": 0.6829219076922198,
+          "n": 19,
+          "n_hits": 9,
+          "rate": 0.47368421052631576
+        }
+      },
+      "close": {
+        "baseline": {
+          "ci_lower": 0.3851174487983814,
+          "ci_upper": 0.6520286472320108,
+          "n": 50,
+          "n_hits": 26,
+          "rate": 0.52
+        },
+        "scorer": {
+          "ci_lower": 0.7619518260532385,
+          "ci_upper": 0.943823998524215,
+          "n": 50,
+          "n_hits": 44,
+          "rate": 0.88
+        }
+      }
+    }
+  },
+  "clear_top1_bar_status": "below_bar",
+  "enough_picks": true,
+  "exam": {
+    "candidate_version": "L2_v4_features",
+    "clauses_met": false,
+    "d6_amendment": "relational_weights are keyed by the CANDIDATE artifact version, not by the label-time stamp. D6's rule exists to stop a pick being graded by a scorer fitted ON it; a candidate fit on the pre-exam rows alone was not.",
+    "gate_eligible": false,
+    "measured_optimism": {
+      "clear_top1_pp": 0.035,
+      "nll_nats": 0.0633
+    },
+    "mode": "retrospective",
+    "note": "TIER 1 \u2014 RETROSPECTIVE. These picks are the corpus the v4 features were mined from and the ladder was designed against. Measured optimism of the FIT channel alone, with zero new features: +0.0633 nats (+3.5 pp clear top-1). passes is forced false and no number here may be cited as an exam result. Its ONE power is to KILL a candidate and to SELECT the single primary \u2014 the two uses contamination cannot corrupt, since leakage biases toward passing.",
+    "settlement_design": "v4"
+  },
+  "fit": {
+    "dropped_columns": [
+      "n_hexes_x_second"
+    ],
+    "grouped_cv_nll": 1.6662924907372951,
+    "identifiability_dropped": {
+      "grant_hardness": "failed_binding_check"
+    },
+    "identifiability_passes": false,
+    "identifiability_report": "v4_identifiability.json",
+    "identifiability_survivors": [
+      "new_coverage_pips_builders",
+      "new_coverage_pips_engine",
+      "engine_pips_after",
+      "new_coverage_pips_builders_x_engine_pips_after",
+      "adjacent_to_own_prior",
+      "grant_wood_and_brick"
+    ],
+    "l2_deviation": 0.003,
+    "ratified_exact_collinearity": [
+      {
+        "column": "pips_wheat",
+        "position": 1,
+        "relative_residual": 3.596422481514836e-15
+      },
+      {
+        "column": "pips_ore",
+        "position": 1,
+        "relative_residual": 3.9517375070430364e-15
+      },
+      {
+        "column": "pips_sheep",
+        "position": 1,
+        "relative_residual": 3.3166717184996193e-15
+      },
+      {
+        "column": "n_distinct_resources",
+        "position": 1,
+        "relative_residual": 3.865274924170278e-15
+      },
+      {
+        "column": "n_new_resources",
+        "position": 1,
+        "relative_residual": 3.865274924170278e-15
+      },
+      {
+        "column": "opponent_new_resources",
+        "position": 1,
+        "relative_residual": 3.875248742932668e-15
+      },
+      {
+        "column": "engine_pips_after",
+        "position": 1,
+        "relative_residual": 9.401831123308175e-15
+      },
+      {
+        "column": "pips_wheat",
+        "position": 2,
+        "relative_residual": 4.197392827469017e-15
+      },
+      {
+        "column": "pips_ore",
+        "position": 2,
+        "relative_residual": 1.6498424997884722e-15
+      },
+      {
+        "column": "pips_sheep",
+        "position": 2,
+        "relative_residual": 3.461854679526773e-15
+      },
+      {
+        "column": "n_distinct_resources",
+        "position": 2,
+        "relative_residual": 7.826147098914642e-15
+      },
+      {
+        "column": "n_new_resources",
+        "position": 2,
+        "relative_residual": 7.826147098914642e-15
+      },
+      {
+        "column": "engine_pips_after",
+        "position": 2,
+        "relative_residual": 2.843382060338997e-15
+      },
+      {
+        "column": "pips_wheat",
+        "position": 3,
+        "relative_residual": 8.25138542298767e-15
+      },
+      {
+        "column": "pips_ore",
+        "position": 3,
+        "relative_residual": 1.0889369963341013e-14
+      },
+      {
+        "column": "pips_sheep",
+        "position": 3,
+        "relative_residual": 5.639506977954198e-15
+      },
+      {
+        "column": "n_adjacent_hexes",
+        "position": 3,
+        "relative_residual": 2.5922748710457764e-14
+      },
+      {
+        "column": "n_hexes_x_second",
+        "position": 3,
+        "relative_residual": 2.5922748710457767e-14
+      },
+      {
+        "column": "engine_pips_after",
+        "position": 3,
+        "relative_residual": 2.7930686447747182e-14
+      },
+      {
+        "column": "pips_wheat",
+        "position": 4,
+        "relative_residual": 2.8593946848389904e-15
+      },
+      {
+        "column": "pips_ore",
+        "position": 4,
+        "relative_residual": 3.5441598982897223e-15
+      },
+      {
+        "column": "pips_sheep",
+        "position": 4,
+        "relative_residual": 2.1001715909829815e-15
+      },
+      {
+        "column": "n_adjacent_hexes",
+        "position": 4,
+        "relative_residual": 8.564516432123047e-15
+      },
+      {
+        "column": "n_hexes_x_second",
+        "position": 4,
+        "relative_residual": 8.564516432123047e-15
+      },
+      {
+        "column": "engine_pips_after",
+        "position": 4,
+        "relative_residual": 1.1698108693193033e-14
+      }
+    ],
+    "ratified_exact_collinearity_caveat": "Exact collinearity among RATIFIED columns is PUBLISHED, never acted on (V4-D1 names these columns; V4-D2's check (a) is a probe). Within an exactly-collinear group the fit sees ONE direction, and the per-column split of its weight is set by the L2 penalty rather than by the board: read those individual weights as a group, not as 'ore is worth w'. engine_pips_after is uncapped and additive in the candidate's own pips, so within one decision point it equals pips_wheat + pips_ore + pips_sheep plus an example constant \u2014 a conditional logit cannot carry an alternative-invariant main effect at all, which is the general form of the same fact. The BILINEAR term the main effect exists to support is separately identified (residual 0.23-0.54) and is unaffected. It is NOT a no-op on the FIT either: four L2-penalised standardised columns spanning ONE direction reach a given effect at a smaller total penalty than one column would, so carrying engine_pips_after materially WEAKENS the shrinkage on the wheat/ore/sheep direction. That is a consequence for what was fitted, not only for how a published weight reads.",
+    "relational_weights_by_position": {
+      "1": {
+        "adjacent_to_own_prior": -0.15369349731089169,
+        "engine_pips_after": 1.5190692752982005,
+        "expansion_value": -0.29649840946486583,
+        "grant_wood_and_brick": 0.04705412523388045,
+        "n_adjacent_hexes": 0.6828001055906456,
+        "n_distinct_resources": -0.5916152997750732,
+        "n_new_resources": -0.6316439723898714,
+        "new_coverage_pips_builders": 2.671283271546857,
+        "new_coverage_pips_builders_x_engine_pips_after": -1.1746468729127888,
+        "new_coverage_pips_engine": 2.031092375713925,
+        "opponent_best_margin": 0.779273684765768,
+        "opponent_new_resources": -0.31654099207488523,
+        "pips_brick": 1.0195025425577053,
+        "pips_ore": 1.3159867202176077,
+        "pips_sheep": 1.1994281803051419,
+        "pips_wheat": 1.5113757545811384,
+        "pips_wood": 1.0005762639272209,
+        "port_2to1_matched": 0.04762976436349538,
+        "port_3to1": 0.16663115782935872,
+        "port_any": -0.28014818329886915,
+        "scarcity_starve": 0.6002457818068374
+      },
+      "2": {
+        "adjacent_to_own_prior": -0.15369349731089085,
+        "engine_pips_after": 0.9952327982908904,
+        "expansion_value": -0.5184818515058793,
+        "grant_wood_and_brick": -0.7608431460345071,
+        "n_adjacent_hexes": 0.9441178265418398,
+        "n_distinct_resources": -0.5137527084683157,
+        "n_new_resources": -0.5630414042940945,
+        "new_coverage_pips_builders": 2.0075139454904605,
+        "new_coverage_pips_builders_x_engine_pips_after": -1.246573354604285,
+        "new_coverage_pips_engine": 2.0922706412122767,
+        "opponent_best_margin": 0.4210197540665909,
+        "opponent_new_resources": -0.11950865961115091,
+        "pips_brick": 0.8364760900722109,
+        "pips_ore": 0.9435590661733614,
+        "pips_sheep": 0.7845310350244987,
+        "pips_wheat": 0.9221595387019244,
+        "pips_wood": 1.1217970138398887,
+        "port_2to1_matched": 0.022405873457521062,
+        "port_3to1": 0.08882868731443455,
+        "port_any": -0.39752202247131607,
+        "scarcity_starve": 0.15762923035739712
+      },
+      "3": {
+        "adjacent_to_own_prior": -0.1424908468474268,
+        "engine_pips_after": 1.3341605095732743,
+        "expansion_value": 0.0887941431354379,
+        "grant_wood_and_brick": 0.13421761332483295,
+        "n_adjacent_hexes": 0.2874155632484617,
+        "n_distinct_resources": 0.22684248199594462,
+        "n_new_resources": 0.2759199229260152,
+        "new_coverage_pips_builders": 3.444968645692299,
+        "new_coverage_pips_builders_x_engine_pips_after": -1.610374066905499,
+        "new_coverage_pips_engine": 1.7735886644512688,
+        "opponent_best_margin": 0.4770597483823332,
+        "opponent_new_resources": 0.560437641145353,
+        "pips_brick": 0.960864934684413,
+        "pips_ore": 1.1948966634102463,
+        "pips_sheep": 1.0060088030804142,
+        "pips_wheat": 1.3452706718584724,
+        "pips_wood": 1.0716787444589702,
+        "port_2to1_matched": 0.3787282174277923,
+        "port_3to1": 0.06298184765809357,
+        "port_any": -0.17555479564595244,
+        "scarcity_starve": 0.3502807052432531
+      },
+      "4": {
+        "adjacent_to_own_prior": -0.21612731627158258,
+        "engine_pips_after": 1.1498610086895953,
+        "expansion_value": -0.42956787506210636,
+        "grant_wood_and_brick": 0.24657832603439253,
+        "n_adjacent_hexes": 0.7233190032087269,
+        "n_distinct_resources": 0.09335737138849684,
+        "n_new_resources": -0.25137311843408294,
+        "new_coverage_pips_builders": 3.0053358359899103,
+        "new_coverage_pips_builders_x_engine_pips_after": -0.8657034538918011,
+        "new_coverage_pips_engine": 1.8180469928239928,
+        "opponent_best_margin": -0.05166962538217269,
+        "opponent_new_resources": 0.05042015412908184,
+        "pips_brick": 0.583836672092896,
+        "pips_ore": 0.8468309616170082,
+        "pips_sheep": 0.8804168330833434,
+        "pips_wheat": 1.3013756041503504,
+        "pips_wood": 0.8835508402404152,
+        "port_2to1_matched": -0.15854402526581415,
+        "port_3to1": 0.5370976641260611,
+        "port_any": -0.15097239422845338,
+        "scarcity_starve": 0.21295523790288176
+      }
+    },
+    "selection": {
+      "criterion": "grouped_cv_nll_on_game_seed",
+      "cv_nll": 1.6662924907372951,
+      "grid": [
+        {
+          "cv_nll": 2.2117510207961715,
+          "l2_deviation": 0.003,
+          "temperature": 0.5
+        },
+        {
+          "cv_nll": 1.8409382936780614,
+          "l2_deviation": 0.003,
+          "temperature": 0.7
+        },
+        {
+          "cv_nll": 1.7242336340435696,
+          "l2_deviation": 0.003,
+          "temperature": 0.85
+        },
+        {
+          "cv_nll": 1.6747127119193426,
+          "l2_deviation": 0.003,
+          "temperature": 1.0
+        },
+        {
+          "cv_nll": 1.6662924907372951,
+          "l2_deviation": 0.003,
+          "temperature": 1.2
+        },
+        {
+          "cv_nll": 1.7155699638006539,
+          "l2_deviation": 0.003,
+          "temperature": 1.5
+        },
+        {
+          "cv_nll": 1.8576488231554666,
+          "l2_deviation": 0.003,
+          "temperature": 2.0
+        },
+        {
+          "cv_nll": 2.153293768876002,
+          "l2_deviation": 0.01,
+          "temperature": 0.5
+        },
+        {
+          "cv_nll": 1.8088297622765865,
+          "l2_deviation": 0.01,
+          "temperature": 0.7
+        },
+        {
+          "cv_nll": 1.7057976684912877,
+          "l2_deviation": 0.01,
+          "temperature": 0.85
+        },
+        {
+          "cv_nll": 1.667014965211214,
+          "l2_deviation": 0.01,
+          "temperature": 1.0
+        },
+        {
+          "cv_nll": 1.66984827108551,
+          "l2_deviation": 0.01,
+          "temperature": 1.2
+        },
+        {
+          "cv_nll": 1.7315960981919594,
+          "l2_deviation": 0.01,
+          "temperature": 1.5
+        },
+        {
+          "cv_nll": 1.8870868191209227,
+          "l2_deviation": 0.01,
+          "temperature": 2.0
+        },
+        {
+          "cv_nll": 2.119721256005814,
+          "l2_deviation": 0.03,
+          "temperature": 0.5
+        },
+        {
+          "cv_nll": 1.7968495947949885,
+          "l2_deviation": 0.03,
+          "temperature": 0.7
+        },
+        {
+          "cv_nll": 1.705530597216074,
+          "l2_deviation": 0.03,
+          "temperature": 0.85
+        },
+        {
+          "cv_nll": 1.6760591135246328,
+          "l2_deviation": 0.03,
+          "temperature": 1.0
+        },
+        {
+          "cv_nll": 1.6886096478262353,
+          "l2_deviation": 0.03,
+          "temperature": 1.2
+        },
+        {
+          "cv_nll": 1.760833157940876,
+          "l2_deviation": 0.03,
+          "temperature": 1.5
+        },
+        {
+          "cv_nll": 1.9267896079905593,
+          "l2_deviation": 0.03,
+          "temperature": 2.0
+        },
+        {
+          "cv_nll": 2.141176223120748,
+          "l2_deviation": 0.1,
+          "temperature": 0.5
+        },
+        {
+          "cv_nll": 1.8244728928136875,
+          "l2_deviation": 0.1,
+          "temperature": 0.7
+        },
+        {
+          "cv_nll": 1.73786105741926,
+          "l2_deviation": 0.1,
+          "temperature": 0.85
+        },
+        {
+          "cv_nll": 1.7126326567240155,
+          "l2_deviation": 0.1,
+          "temperature": 1.0
+        },
+        {
+          "cv_nll": 1.7298966622563274,
+          "l2_deviation": 0.1,
+          "temperature": 1.2
+        },
+        {
+          "cv_nll": 1.807219569465493,
+          "l2_deviation": 0.1,
+          "temperature": 1.5
+        },
+        {
+          "cv_nll": 1.9776511302140785,
+          "l2_deviation": 0.1,
+          "temperature": 2.0
+        },
+        {
+          "cv_nll": 2.2060066532410767,
+          "l2_deviation": 0.3,
+          "temperature": 0.5
+        },
+        {
+          "cv_nll": 1.8769405455086794,
+          "l2_deviation": 0.3,
+          "temperature": 0.7
+        },
+        {
+          "cv_nll": 1.7859051585822578,
+          "l2_deviation": 0.3,
+          "temperature": 0.85
+        },
+        {
+          "cv_nll": 1.7580732992090744,
+          "l2_deviation": 0.3,
+          "temperature": 1.0
+        },
+        {
+          "cv_nll": 1.7732086723508997,
+          "l2_deviation": 0.3,
+          "temperature": 1.2
+        },
+        {
+          "cv_nll": 1.8484933127971297,
+          "l2_deviation": 0.3,
+          "temperature": 1.5
+        },
+        {
+          "cv_nll": 2.0163594265072797,
+          "l2_deviation": 0.3,
+          "temperature": 2.0
+        }
+      ],
+      "k": 5,
+      "l2_deviation_boundary": true,
+      "l2_deviation_grid": [
+        0.003,
+        0.01,
+        0.03,
+        0.1,
+        0.3
+      ],
+      "temperature_boundary": false,
+      "temperature_grid": [
+        0.5,
+        0.7,
+        0.85,
+        1.0,
+        1.2,
+        1.5,
+        2.0
+      ]
+    },
+    "settlement_design": [
+      "pips_wood",
+      "pips_brick",
+      "pips_wheat",
+      "pips_ore",
+      "pips_sheep",
+      "n_distinct_resources",
+      "n_new_resources",
+      "n_adjacent_hexes",
+      "n_hexes_x_second",
+      "port_any",
+      "port_2to1_matched",
+      "port_3to1",
+      "expansion_value",
+      "opponent_new_resources",
+      "opponent_best_margin",
+      "scarcity_starve",
+      "new_coverage_pips_builders",
+      "new_coverage_pips_engine",
+      "engine_pips_after",
+      "new_coverage_pips_builders_x_engine_pips_after",
+      "adjacent_to_own_prior",
+      "grant_wood_and_brick"
+    ],
+    "settlement_design_name": "v4",
+    "temperature": 1.2,
+    "temperature_protocol": "grouped_cv_on_game_seed_joint_with_lambda_dev"
+  },
+  "gate_eligible": false,
+  "gate_subset": "all_fresh_picks",
+  "kill_bar": {
+    "bar": 300,
+    "basis": "blind_forward_picks",
+    "cumulative_fresh_picks": 279,
+    "dead": false,
+    "delta_gt_0": true,
+    "metric": "picks_2_4_paired_log_probability",
+    "n_all_fresh_picks": 279,
+    "n_picks_2_4": 209,
+    "reached": false,
+    "subset": "all_fresh_picks"
+  },
+  "min_fresh_picks": 1,
+  "n_fresh_picks": 279,
+  "n_gate_picks": 279,
+  "overall": {
+    "agreement": {
+      "alpha": 0.05,
+      "ci_lower": 0.043772222722038234,
+      "ci_upper": 0.17844999950018398,
+      "delta": 0.1111111111111111,
+      "n": 279,
+      "rate_a": 0.4444444444444444,
+      "rate_b": 0.3333333333333333
+    },
+    "label": "overall",
+    "n": 279,
+    "paired": {
+      "alpha": 0.05,
+      "ci_lower": 11.79875330345905,
+      "ci_upper": 16.89923563764525,
+      "delta": 14.34899447055215,
+      "n": 279,
+      "rate_a": -1.7069425045179438,
+      "rate_b": -16.055936975070093
+    }
+  },
+  "pass_clauses": {
+    "anchoring_control": true,
+    "clear_top1_bar": false,
+    "enough_picks": true,
+    "overall_log_prob_ci_lower_gt_0": true
+  },
+  "passes": false,
+  "picks_2_4": {
+    "agreement": {
+      "alpha": 0.05,
+      "ci_lower": 0.06619826649444566,
+      "ci_upper": 0.220883073218473,
+      "delta": 0.14354066985645933,
+      "n": 209,
+      "rate_a": 0.4354066985645933,
+      "rate_b": 0.291866028708134
+    },
+    "label": "picks_2_4",
+    "n": 209,
+    "paired": {
+      "alpha": 0.05,
+      "ci_lower": 13.958454528969245,
+      "ci_upper": 20.43502814555075,
+      "delta": 17.196741337259997,
+      "n": 209,
+      "rate_a": -1.7642096928172961,
+      "rate_b": -18.960951030077293
+    }
+  },
+  "primary_metric": "paired_mean_log_probability_of_owner_pick",
+  "relational_weights": {
+    "L2_v4_features": {
+      "adjacent_to_own_prior": -0.18443219677307238,
+      "engine_pips_after": 1.3841429739784394,
+      "grant_wood_and_brick": -0.09221347943840524,
+      "new_coverage_pips_builders": 3.0819051296061506,
+      "new_coverage_pips_builders_x_engine_pips_after": -1.3561747850570236,
+      "new_coverage_pips_engine": 2.1364613184933385,
+      "opponent_best_margin": 0.4501924770904307,
+      "opponent_new_resources": 0.048408413320561464,
+      "scarcity_starve": 0.36584611563904695
+    }
+  },
+  "relational_weights_note": "shared_weights is the POOLED component w. The head that scores draft position p is (w + delta_p) / T; see fit.relational_weights_by_position for the numbers a position actually uses. Exact collinearity among RATIFIED columns is PUBLISHED, never acted on (V4-D1 names these columns; V4-D2's check (a) is a probe). Within an exactly-collinear group the fit sees ONE direction, and the per-column split of its weight is set by the L2 penalty rather than by the board: read those individual weights as a group, not as 'ore is worth w'. engine_pips_after is uncapped and additive in the candidate's own pips, so within one decision point it equals pips_wheat + pips_ore + pips_sheep plus an example constant \u2014 a conditional logit cannot carry an alternative-invariant main effect at all, which is the general form of the same fact. The BILINEAR term the main effect exists to support is separately identified (residual 0.23-0.54) and is unaffected. It is NOT a no-op on the FIT either: four L2-penalised standardised columns spanning ONE direction reach a given effect at a smaller total penalty than one column would, so carrying engine_pips_after materially WEAKENS the shrinkage on the wheat/ore/sheep direction. That is a consequence for what was fitted, not only for how a published weight reads.",
+  "scorer_wilson": {
+    "ci_lower": 0.38728466874022627,
+    "ci_upper": 0.5031132943852099,
+    "n": 279,
+    "n_agree": 124,
+    "rate": 0.4444444444444444
+  }
+}

@@ -167,6 +167,16 @@ stamp, `gate.fresh_exam_picks` cannot resolve `scorer_version` and drops every
 pick — a whole control session contributing 0% toward the ≥20% bar with no error
 anywhere. The CLI refuses the combination up front.
 
+**`--scorer-weights` accepts EITHER artifact kind** (`pooled_fit.load_artifact`):
+the static one the reveal overlay needs, or the per-position POOLED head V4-D3
+freezes for ladder rungs 1-2 (`data/setup_phase/scorer_weights_v2.json`). A
+pooled artifact carries a settlement head only — no road head — so it is
+accepted with `--no-reveal` and REFUSED in reveal mode rather than ringing half
+an opinion on the board. That is not a restriction on the deciding exam: V4-D3
+labels Tier 2 `--no-reveal` by construction. Without this the frozen primary
+would be a file no session could stamp, which is a freeze that delivers
+nothing.
+
 `--replay-session` REFUSES `--scorer-weights`, for the mirror-image reason. D0 is
 an owner-vs-**owner** measurement; a post-submit reveal during a replay anchors
 the owner on the scorer mid-measurement, which is the exact contamination D3's
@@ -205,6 +215,21 @@ because the reveal is suppressed per-board rather than per-session:
   with the banked number; worth a line in the consistency report once the folded
   n starts accumulating.
 
+**A replay board gets a post-submit NOTICE, not a reveal** (spec
+`setup-scorer-v4-and-deciding-exam`, step A4). `LabelingUIState` has a third
+post-submit phase, `PHASE_REPLAY_NOTICE`, reached ONLY from `submit` and only
+after `session.submit` has returned — the same structural guarantee
+`PHASE_REVEAL` has. It renders exactly:
+
+> `replay board — your new pick was recorded; the draft advances with your original`
+
+Two facts were previously invisible: the reveal is suppressed (D0
+anti-anchoring) and the draft advances FORCED-ORIGINAL, so the owner's pick
+does not appear on the next board. The notice carries **no scorer payload** —
+`_scorer_payload` still returns `None` on a replay board — so the suppression
+survives the explanation of it. SPACE dismisses it; clicks do not, and `undo`
+stays inert there exactly as it does on the reveal.
+
 **The reveal shows probabilities, on the board it graded.** The overlay prints
 the scorer's masked-softmax top-3 with their probabilities plus the probability
 it put on the owner's own pick — a distribution reads as the near-tie D0
@@ -213,6 +238,76 @@ measured, where a bare top-1 reads as an assertion. It is painted against
 advanced the snake draft; drawing it against the session's current scenario
 would put the scorer's rings on the position the owner is about to label, which
 is not a display bug but exactly the anchoring D3's control exists to detect.
+
+**Three grading modes, and a two-tier exam** (spec
+`setup-scorer-v4-and-deciding-exam`, V4-D3). `gate.evaluate_gate` takes
+`exam_mode`:
+
+| Mode | Grader | `gate_eligible` | `kill_bar.basis` |
+|---|---|---|---|
+| `stamp` (DEFAULT) | the scorer version live at label time (D6) | true | `label_time_stamped_picks` |
+| `blind_forward` | ONE candidate artifact, fitted WITHOUT these picks | true | `blind_forward_picks` |
+| `retrospective` | the same, and `passes` is FORCED false | **false** | `blind_forward_picks` |
+
+`stamp` is the default, so every pre-V4 call is byte-for-byte what it was.
+`blind_forward` records an amendment to D6: it keys `relational_weights` by the
+CANDIDATE artifact's version rather than by the label-time stamp. D6's rule
+exists to stop a pick being graded by a scorer fitted ON it; a candidate fit on
+the PRE-EXAM rows alone was not, and in these modes there is exactly one grader,
+so a label-time key would name a scorer that graded nothing.
+
+`retrospective` is **Tier 1** — kill-only and selection. The 279 fresh picks are
+the corpus the v4 features were mined from and the ladder was designed against,
+so a pass there is uninformative in the direction that matters. Leakage biases
+toward passing, which is exactly why a KILL is still trustworthy and why a
+RANKING under common leakage survives. Every retrospective report prints the
+measured optimism of the fit channel alone (+0.0633 nats / +3.5 pp clear top-1,
+with zero new features), and no number from one may be cited as an exam result.
+**Tier 2** is the deciding exam: one new `--no-reveal` session of >= 200 picks,
+labeled AFTER the primary candidate's artifact is frozen and its sha recorded.
+
+Two report fields exist so a reader cannot mistake an absence of evidence for
+evidence of absence:
+
+- `anchoring_control.divergence_status` is three-valued —
+  `untestable_single_arm` when only one D3 arm is present. A bare
+  `arms_divergent: false` there is vacuous and reads exactly like the
+  reassuring case where two arms WERE compared and agreed. The `arms_divergent`
+  KEY is kept beside it for continuity with the pre-V4 reports, but on a
+  single-arm set its value is `null`, never `false`.
+- `clarity_by_position` breaks both clarity bars out per draft position
+  (the D4 failure read 66.7 / 25.0 / 29.4 / 42.1%). It is a **diagnostic**: the
+  bar is still read on the pooled subset, because four per-position bars would
+  be four chances to fail a gate that was pre-registered with one.
+- `relational_weights_status` says WHY a `relational_weights` block is the
+  shape it is, per graded version: `read_from_fitted_scorer`,
+  `published_by_candidate`, `source_present_but_no_whitelisted_column`, or
+  `unpublished_no_source`. An empty `{}` has three causes and a committed
+  report cannot be re-interrogated later — "this candidate published nothing"
+  and "it published its weights and none are relational" are different facts.
+
+**A `v2d` artifact cannot grade a pick statically.** The draft-search rung's
+frozen weights are the search's BEAM PRIOR: they order which children get
+expanded, and the quantity the exam grades is the backed-up
+`CHARLESWORTH_V0` leaf that `draft_search.root_scores` produces. Scoring that
+head directly measures a different model and reports the answer as the
+candidate's. `SetupScorer.refuse_static_grading` raises
+`DraftSearchArtifactError` on any artifact stamped `v2d` OR carrying a
+`draft_search` provenance block (either signal alone keeps the refusal on), and
+it is called from `SetupScorer.score_vertices_for`, `fit.settlement_grades` and
+`gate.evaluate_gate`. The search rung still enters the gate normally, through
+`candidate_grades`. The first cut carried a provenance *note* saying the same
+thing; a note does not raise. It also folded the ROOT-softmax temperature into
+the beam prior's LOGIT weights — a scale mismatch on top of the wrong model —
+and the freeze step now publishes it as `draft_search.root_temperature`, an
+explicit field of the search configuration, with
+`temperature_folded_into_weights: false`.
+
+`corpus.pre_exam_rows` is the exact complement of `corpus.fresh_exam_picks`
+within the non-replay rows, and both live in `setup_phase/corpus.py` rather
+than in `gate.py` — `gate` already imports `fit`, so a fit-side import of
+`gate` would close the loop. `scripts/fit_setup_scorer.py --corpus pre-exam`
+is the CLI door; `--corpus all` is the default and the identity.
 
 The control arm is deliberately identified by a `session_id` join against the
 manifest rather than by a row field, because "carries no scorer fields" is the

@@ -16,9 +16,11 @@ import pytest
 from catan_rl.labeling.session import LabelingSession
 from catan_rl.labeling.store import SCORER_ROW_FIELDS, load_scenarios
 from catan_rl.labeling.ui import (
+    PHASE_REPLAY_NOTICE,
     PHASE_REVEAL,
     PHASE_ROAD_PICK,
     PHASE_SETTLEMENT_PICK,
+    REPLAY_NOTICE_TEXT,
     LabelingUIState,
 )
 from catan_rl.setup_phase.fit import fit_scorer
@@ -349,3 +351,97 @@ class TestSpaceOnlyDismissal:
         ui.state = state
         ui._handle_click((10, 10))
         assert dismissed == []
+
+
+# ---------------------------------------------------------------------------
+# V4 step A4: the replay post-submit notice
+# ---------------------------------------------------------------------------
+def _replay_state(tmp_path: Path, scorer) -> tuple[LabelingUIState, LabelingSession]:
+    """A ``--replay-boards`` session whose FIRST board is a replay.
+
+    ``--replay-boards`` is the mixed mode: replay boards are folded into an
+    otherwise normal scorer session, which is exactly the case where the owner
+    needs telling which board they are on.
+    """
+    origin = LabelingSession(data_dir=tmp_path, labeler_id="ben", session_seed=5)
+    origin.start()
+    for _ in range(4):
+        s = origin.current_scenario()
+        assert s is not None
+        pick = _legal_pair(s)
+        origin.submit(settlement_vertex=pick[0], road_edge=pick[1])
+    origin.quit()
+
+    session = LabelingSession(
+        data_dir=tmp_path,
+        labeler_id="ben",
+        session_seed=31,
+        reveal_mode="reveal",
+        scorer_version=scorer.version,
+        replay_of_session=origin.session_id,
+        replay_boards=1,
+    )
+    session.start()
+    assert session.current_is_replay, "fixture must open on a replay board"
+    return LabelingUIState(session, scorer=scorer), session
+
+
+class TestReplayPostSubmitNotice:
+    """A replay board gets NO reveal (D0) and advances the draft with the
+    ORIGINAL pick. Both facts were previously invisible: the owner submitted,
+    the board jumped, and their pick was nowhere on it."""
+
+    def test_the_notice_appears_only_after_the_durable_write(self, tmp_path: Path, scorer) -> None:
+        state, session = _replay_state(tmp_path, scorer)
+        # Pre-submit, through every phase the owner passes on the way: nothing.
+        assert state.phase == PHASE_SETTLEMENT_PICK
+        scenario = session.current_scenario()
+        assert scenario is not None
+        vertex, edge = _legal_pair(scenario)
+        state.select_settlement(vertex)
+        assert state.phase == PHASE_ROAD_PICK
+        state.select_road(edge)
+        assert state.phase == PHASE_ROAD_PICK
+
+        state.submit()
+        assert state.phase == PHASE_REPLAY_NOTICE
+        assert "your new pick was recorded" in REPLAY_NOTICE_TEXT
+        assert "the draft advances with your original" in REPLAY_NOTICE_TEXT
+
+    def test_the_notice_carries_no_scorer_payload(self, tmp_path: Path, scorer) -> None:
+        """D0's anti-anchoring suppression must survive the explanation of it."""
+        state, session = _replay_state(tmp_path, scorer)
+        scenario = session.current_scenario()
+        assert scenario is not None
+        vertex, edge = _legal_pair(scenario)
+        state.select_settlement(vertex)
+        state.select_road(edge)
+        state.submit()
+        assert state.phase == PHASE_REPLAY_NOTICE
+        assert state.reveal is None
+        assert state.reveal_scenario is None
+
+    def test_space_dismisses_it_and_undo_stays_inert(self, tmp_path: Path, scorer) -> None:
+        state, session = _replay_state(tmp_path, scorer)
+        scenario = session.current_scenario()
+        assert scenario is not None
+        vertex, edge = _legal_pair(scenario)
+        state.select_settlement(vertex)
+        state.select_road(edge)
+        state.submit()
+        state.undo()  # the row is on disk; an undo here could only mean re-pick
+        assert state.phase == PHASE_REPLAY_NOTICE
+        state.dismiss_reveal()
+        assert state.phase == PHASE_SETTLEMENT_PICK
+
+    def test_a_non_replay_board_gets_the_reveal_not_the_notice(
+        self, tmp_path: Path, scorer
+    ) -> None:
+        state = _state(tmp_path, scorer)
+        scenario = state.session.current_scenario()
+        assert scenario is not None
+        vertex, edge = _legal_pair(scenario)
+        state.select_settlement(vertex)
+        state.select_road(edge)
+        state.submit()
+        assert state.phase == PHASE_REVEAL

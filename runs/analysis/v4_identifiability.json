@@ -1,0 +1,859 @@
+{
+  "binding_columns": [
+    "grant_hardness"
+  ],
+  "claimed_positions": {
+    "adjacent_to_own_prior": [
+      3,
+      4
+    ],
+    "grant_hardness": [
+      3,
+      4
+    ]
+  },
+  "dropped_columns": {
+    "grant_hardness": "failed_binding_check"
+  },
+  "exact_collinearity": [
+    {
+      "column": "pips_wheat",
+      "position": 1,
+      "relative_residual": 3.596422481514836e-15
+    },
+    {
+      "column": "pips_ore",
+      "position": 1,
+      "relative_residual": 3.9517375070430364e-15
+    },
+    {
+      "column": "pips_sheep",
+      "position": 1,
+      "relative_residual": 3.3166717184996193e-15
+    },
+    {
+      "column": "n_distinct_resources",
+      "position": 1,
+      "relative_residual": 3.865274924170278e-15
+    },
+    {
+      "column": "n_new_resources",
+      "position": 1,
+      "relative_residual": 3.865274924170278e-15
+    },
+    {
+      "column": "opponent_new_resources",
+      "position": 1,
+      "relative_residual": 3.875248742932668e-15
+    },
+    {
+      "column": "engine_pips_after",
+      "position": 1,
+      "relative_residual": 9.401831123308175e-15
+    },
+    {
+      "column": "pips_wheat",
+      "position": 2,
+      "relative_residual": 4.197392827469017e-15
+    },
+    {
+      "column": "pips_ore",
+      "position": 2,
+      "relative_residual": 1.6498424997884722e-15
+    },
+    {
+      "column": "pips_sheep",
+      "position": 2,
+      "relative_residual": 3.461854679526773e-15
+    },
+    {
+      "column": "n_distinct_resources",
+      "position": 2,
+      "relative_residual": 7.826147098914642e-15
+    },
+    {
+      "column": "n_new_resources",
+      "position": 2,
+      "relative_residual": 7.826147098914642e-15
+    },
+    {
+      "column": "engine_pips_after",
+      "position": 2,
+      "relative_residual": 2.843382060338997e-15
+    },
+    {
+      "column": "pips_wheat",
+      "position": 3,
+      "relative_residual": 8.25138542298767e-15
+    },
+    {
+      "column": "pips_ore",
+      "position": 3,
+      "relative_residual": 1.0889369963341013e-14
+    },
+    {
+      "column": "pips_sheep",
+      "position": 3,
+      "relative_residual": 5.639506977954198e-15
+    },
+    {
+      "column": "n_adjacent_hexes",
+      "position": 3,
+      "relative_residual": 2.5922748710457764e-14
+    },
+    {
+      "column": "n_hexes_x_second",
+      "position": 3,
+      "relative_residual": 2.5922748710457767e-14
+    },
+    {
+      "column": "engine_pips_after",
+      "position": 3,
+      "relative_residual": 2.7930686447747182e-14
+    },
+    {
+      "column": "pips_wheat",
+      "position": 4,
+      "relative_residual": 2.8593946848389904e-15
+    },
+    {
+      "column": "pips_ore",
+      "position": 4,
+      "relative_residual": 3.5441598982897223e-15
+    },
+    {
+      "column": "pips_sheep",
+      "position": 4,
+      "relative_residual": 2.1001715909829815e-15
+    },
+    {
+      "column": "n_adjacent_hexes",
+      "position": 4,
+      "relative_residual": 8.564516432123047e-15
+    },
+    {
+      "column": "n_hexes_x_second",
+      "position": 4,
+      "relative_residual": 8.564516432123047e-15
+    },
+    {
+      "column": "engine_pips_after",
+      "position": 4,
+      "relative_residual": 1.1698108693193033e-14
+    }
+  ],
+  "n_examples": 272,
+  "new_columns": {
+    "adjacent_to_own_prior": {
+      "by_position": {
+        "3": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.940772160926728
+        },
+        "4": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.9352687744162628
+        }
+      },
+      "claimed_positions": [
+        3,
+        4
+      ],
+      "failures": [],
+      "passes": true
+    },
+    "engine_pips_after": {
+      "by_position": {
+        "1": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": false,
+          "relative_residual": 9.401831123308175e-15
+        },
+        "2": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": false,
+          "relative_residual": 2.843382060338997e-15
+        },
+        "3": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": false,
+          "relative_residual": 2.7930686447747182e-14
+        },
+        "4": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": false,
+          "relative_residual": 1.1698108693193033e-14
+        }
+      },
+      "claimed_positions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "failures": [
+        {
+          "check": "near_exact_residual",
+          "position": 1,
+          "value": 9.401831123308175e-15
+        },
+        {
+          "check": "near_exact_residual",
+          "position": 2,
+          "value": 2.843382060338997e-15
+        },
+        {
+          "check": "near_exact_residual",
+          "position": 3,
+          "value": 2.7930686447747182e-14
+        },
+        {
+          "check": "near_exact_residual",
+          "position": 4,
+          "value": 1.1698108693193033e-14
+        }
+      ],
+      "passes": false
+    },
+    "grant_hardness": {
+      "by_position": {
+        "3": {
+          "effective_example_fraction": 0.3088235294117647,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.8249957509627491
+        },
+        "4": {
+          "effective_example_fraction": 0.1323529411764706,
+          "effective_examples_ok": false,
+          "near_exact_ok": true,
+          "relative_residual": 0.9016883432081445
+        }
+      },
+      "claimed_positions": [
+        3,
+        4
+      ],
+      "failures": [
+        {
+          "check": "effective_example_floor",
+          "position": 4,
+          "value": 0.1323529411764706
+        }
+      ],
+      "passes": false
+    },
+    "grant_wood_and_brick": {
+      "by_position": {
+        "1": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.6854921037092465
+        },
+        "2": {
+          "effective_example_fraction": 0.9558823529411765,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.6984503990302762
+        },
+        "3": {
+          "effective_example_fraction": 0.9558823529411765,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.7625703893630823
+        },
+        "4": {
+          "effective_example_fraction": 0.8970588235294118,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.7867185884260959
+        }
+      },
+      "claimed_positions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "failures": [],
+      "passes": true
+    },
+    "new_coverage_pips_builders": {
+      "by_position": {
+        "1": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.22275155079919826
+        },
+        "2": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.2295724360152353
+        },
+        "3": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.21678232499761926
+        },
+        "4": {
+          "effective_example_fraction": 0.7941176470588235,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.189595785159134
+        }
+      },
+      "claimed_positions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "failures": [],
+      "passes": true
+    },
+    "new_coverage_pips_builders_x_engine_pips_after": {
+      "by_position": {
+        "1": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.5430652868179765
+        },
+        "2": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.5396648573476421
+        },
+        "3": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.28649192552450403
+        },
+        "4": {
+          "effective_example_fraction": 0.7941176470588235,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.23106284100318067
+        }
+      },
+      "claimed_positions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "failures": [],
+      "passes": true
+    },
+    "new_coverage_pips_engine": {
+      "by_position": {
+        "1": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.24822421791704385
+        },
+        "2": {
+          "effective_example_fraction": 1.0,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.2574578789684227
+        },
+        "3": {
+          "effective_example_fraction": 0.9264705882352942,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.37438615005192116
+        },
+        "4": {
+          "effective_example_fraction": 0.8676470588235294,
+          "effective_examples_ok": true,
+          "near_exact_ok": true,
+          "relative_residual": 0.3564801059936961
+        }
+      },
+      "claimed_positions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "failures": [],
+      "passes": true
+    }
+  },
+  "passes": false,
+  "positions": {
+    "1": {
+      "effective_example_fraction": {
+        "adjacent_to_own_prior": 0.0,
+        "engine_pips_after": 1.0,
+        "expansion_value": 1.0,
+        "grant_hardness": 0.0,
+        "grant_wood_and_brick": 1.0,
+        "n_adjacent_hexes": 1.0,
+        "n_distinct_resources": 1.0,
+        "n_hexes_x_second": 0.0,
+        "n_new_resources": 1.0,
+        "new_coverage_pips_builders": 1.0,
+        "new_coverage_pips_builders_x_engine_pips_after": 1.0,
+        "new_coverage_pips_engine": 1.0,
+        "opponent_best_margin": 1.0,
+        "opponent_new_resources": 1.0,
+        "pips_brick": 1.0,
+        "pips_ore": 1.0,
+        "pips_sheep": 1.0,
+        "pips_wheat": 1.0,
+        "pips_wood": 1.0,
+        "port_2to1_matched": 0.9117647058823529,
+        "port_3to1": 1.0,
+        "port_any": 1.0,
+        "scarcity_starve": 1.0
+      },
+      "measurement": {
+        "caveat": "Within-example-centred, per position, and PUBLISHED ONLY. No clause reads it. The ratified five-column pip block describes one board's dots and reads 40-75 structurally, so a VIF bound would refuse the design the spec ratified. Read a high VIF as 'this weight is not cleanly separated from its neighbours', not as a failure.",
+        "vif": {
+          "adjacent_to_own_prior": 1.0,
+          "engine_pips_after": Infinity,
+          "expansion_value": 1.2649161144744285,
+          "grant_hardness": 1.0,
+          "grant_wood_and_brick": 2.1281149718387518,
+          "n_adjacent_hexes": 5.361674494505571,
+          "n_distinct_resources": Infinity,
+          "n_hexes_x_second": 1.0,
+          "n_new_resources": Infinity,
+          "new_coverage_pips_builders": 20.153873460076092,
+          "new_coverage_pips_builders_x_engine_pips_after": 3.3907511175556504,
+          "new_coverage_pips_engine": 16.229745061357065,
+          "opponent_best_margin": 271.205596060744,
+          "opponent_new_resources": Infinity,
+          "pips_brick": 98.05659654996012,
+          "pips_ore": Infinity,
+          "pips_sheep": Infinity,
+          "pips_wheat": Infinity,
+          "pips_wood": 127.56628317380459,
+          "port_2to1_matched": 1.3050637960580278,
+          "port_3to1": 1.7806238207977292,
+          "port_any": 2.701729469000821,
+          "scarcity_starve": 1.3093623348237933
+        }
+      },
+      "n_examples": 68,
+      "relative_residual": {
+        "adjacent_to_own_prior": 0.0,
+        "engine_pips_after": 9.401831123308175e-15,
+        "expansion_value": 0.8891379299918966,
+        "grant_hardness": 0.0,
+        "grant_wood_and_brick": 0.6854921037092465,
+        "n_adjacent_hexes": 0.4318667592417434,
+        "n_distinct_resources": 3.865274924170278e-15,
+        "n_hexes_x_second": 0.0,
+        "n_new_resources": 3.865274924170278e-15,
+        "new_coverage_pips_builders": 0.22275155079919826,
+        "new_coverage_pips_builders_x_engine_pips_after": 0.5430652868179765,
+        "new_coverage_pips_engine": 0.24822421791704385,
+        "opponent_best_margin": 0.06072264445893818,
+        "opponent_new_resources": 3.875248742932668e-15,
+        "pips_brick": 0.10098609812974418,
+        "pips_ore": 3.9517375070430364e-15,
+        "pips_sheep": 3.3166717184996193e-15,
+        "pips_wheat": 3.596422481514836e-15,
+        "pips_wood": 0.08853847738241293,
+        "port_2to1_matched": 0.8753548230860403,
+        "port_3to1": 0.7494003826497109,
+        "port_any": 0.6083858016824303,
+        "scarcity_starve": 0.8739167796108566
+      }
+    },
+    "2": {
+      "effective_example_fraction": {
+        "adjacent_to_own_prior": 0.0,
+        "engine_pips_after": 1.0,
+        "expansion_value": 1.0,
+        "grant_hardness": 0.0,
+        "grant_wood_and_brick": 0.9558823529411765,
+        "n_adjacent_hexes": 1.0,
+        "n_distinct_resources": 1.0,
+        "n_hexes_x_second": 0.0,
+        "n_new_resources": 1.0,
+        "new_coverage_pips_builders": 1.0,
+        "new_coverage_pips_builders_x_engine_pips_after": 1.0,
+        "new_coverage_pips_engine": 1.0,
+        "opponent_best_margin": 1.0,
+        "opponent_new_resources": 1.0,
+        "pips_brick": 1.0,
+        "pips_ore": 1.0,
+        "pips_sheep": 1.0,
+        "pips_wheat": 1.0,
+        "pips_wood": 1.0,
+        "port_2to1_matched": 0.8970588235294118,
+        "port_3to1": 1.0,
+        "port_any": 1.0,
+        "scarcity_starve": 0.45588235294117646
+      },
+      "measurement": {
+        "caveat": "Within-example-centred, per position, and PUBLISHED ONLY. No clause reads it. The ratified five-column pip block describes one board's dots and reads 40-75 structurally, so a VIF bound would refuse the design the spec ratified. Read a high VIF as 'this weight is not cleanly separated from its neighbours', not as a failure.",
+        "vif": {
+          "adjacent_to_own_prior": 1.0,
+          "engine_pips_after": Infinity,
+          "expansion_value": 1.237740731700714,
+          "grant_hardness": 1.0,
+          "grant_wood_and_brick": 2.049881992790334,
+          "n_adjacent_hexes": 5.3012706100205005,
+          "n_distinct_resources": Infinity,
+          "n_hexes_x_second": 1.0,
+          "n_new_resources": Infinity,
+          "new_coverage_pips_builders": 18.974070714585796,
+          "new_coverage_pips_builders_x_engine_pips_after": 3.433616000005121,
+          "new_coverage_pips_engine": 15.08646973600467,
+          "opponent_best_margin": 228.72186897930143,
+          "opponent_new_resources": 1.9648831706162533,
+          "pips_brick": 87.23853381905045,
+          "pips_ore": Infinity,
+          "pips_sheep": Infinity,
+          "pips_wheat": Infinity,
+          "pips_wood": 117.54011022854796,
+          "port_2to1_matched": 1.2936187344856969,
+          "port_3to1": 1.756983008447306,
+          "port_any": 2.6200949435203733,
+          "scarcity_starve": 1.2965513210431234
+        }
+      },
+      "n_examples": 68,
+      "relative_residual": {
+        "adjacent_to_own_prior": 0.0,
+        "engine_pips_after": 2.843382060338997e-15,
+        "expansion_value": 0.8988457276727846,
+        "grant_hardness": 0.0,
+        "grant_wood_and_brick": 0.6984503990302762,
+        "n_adjacent_hexes": 0.4343201844133078,
+        "n_distinct_resources": 7.826147098914642e-15,
+        "n_hexes_x_second": 0.0,
+        "n_new_resources": 7.826147098914642e-15,
+        "new_coverage_pips_builders": 0.2295724360152353,
+        "new_coverage_pips_builders_x_engine_pips_after": 0.5396648573476421,
+        "new_coverage_pips_engine": 0.2574578789684227,
+        "opponent_best_margin": 0.06612202636457082,
+        "opponent_new_resources": 0.7133975829043475,
+        "pips_brick": 0.10706458082786192,
+        "pips_ore": 1.6498424997884722e-15,
+        "pips_sheep": 3.461854679526773e-15,
+        "pips_wheat": 4.197392827469017e-15,
+        "pips_wood": 0.09223737890216638,
+        "port_2to1_matched": 0.879218568974181,
+        "port_3to1": 0.7544252565817338,
+        "port_any": 0.6177908695685296,
+        "scarcity_starve": 0.8782236819471398
+      }
+    },
+    "3": {
+      "effective_example_fraction": {
+        "adjacent_to_own_prior": 1.0,
+        "engine_pips_after": 1.0,
+        "expansion_value": 1.0,
+        "grant_hardness": 0.3088235294117647,
+        "grant_wood_and_brick": 0.9558823529411765,
+        "n_adjacent_hexes": 1.0,
+        "n_distinct_resources": 1.0,
+        "n_hexes_x_second": 1.0,
+        "n_new_resources": 1.0,
+        "new_coverage_pips_builders": 1.0,
+        "new_coverage_pips_builders_x_engine_pips_after": 1.0,
+        "new_coverage_pips_engine": 0.9264705882352942,
+        "opponent_best_margin": 1.0,
+        "opponent_new_resources": 1.0,
+        "pips_brick": 1.0,
+        "pips_ore": 1.0,
+        "pips_sheep": 1.0,
+        "pips_wheat": 1.0,
+        "pips_wood": 1.0,
+        "port_2to1_matched": 1.0,
+        "port_3to1": 1.0,
+        "port_any": 1.0,
+        "scarcity_starve": 0.45588235294117646
+      },
+      "measurement": {
+        "caveat": "Within-example-centred, per position, and PUBLISHED ONLY. No clause reads it. The ratified five-column pip block describes one board's dots and reads 40-75 structurally, so a VIF bound would refuse the design the spec ratified. Read a high VIF as 'this weight is not cleanly separated from its neighbours', not as a failure.",
+        "vif": {
+          "adjacent_to_own_prior": 1.1298767842075075,
+          "engine_pips_after": Infinity,
+          "expansion_value": 1.2755524596914039,
+          "grant_hardness": 1.469252967163922,
+          "grant_wood_and_brick": 1.7196502406447118,
+          "n_adjacent_hexes": Infinity,
+          "n_distinct_resources": 5.414366932838888,
+          "n_hexes_x_second": Infinity,
+          "n_new_resources": 12.736401888247231,
+          "new_coverage_pips_builders": 21.279051242440904,
+          "new_coverage_pips_builders_x_engine_pips_after": 12.1835886407116,
+          "new_coverage_pips_engine": 7.134449227531071,
+          "opponent_best_margin": 140.89670246246615,
+          "opponent_new_resources": 2.009915033607313,
+          "pips_brick": 56.80968458456278,
+          "pips_ore": Infinity,
+          "pips_sheep": Infinity,
+          "pips_wheat": Infinity,
+          "pips_wood": 72.7341400009941,
+          "port_2to1_matched": 2.5809408804962524,
+          "port_3to1": 2.81710613565134,
+          "port_any": 4.3762408875349585,
+          "scarcity_starve": 1.3297106186366734
+        }
+      },
+      "n_examples": 68,
+      "relative_residual": {
+        "adjacent_to_own_prior": 0.940772160926728,
+        "engine_pips_after": 2.7930686447747182e-14,
+        "expansion_value": 0.8854230786445114,
+        "grant_hardness": 0.8249957509627491,
+        "grant_wood_and_brick": 0.7625703893630823,
+        "n_adjacent_hexes": 2.5922748710457764e-14,
+        "n_distinct_resources": 0.4297601649388655,
+        "n_hexes_x_second": 2.5922748710457767e-14,
+        "n_new_resources": 0.2802054788403796,
+        "new_coverage_pips_builders": 0.21678232499761926,
+        "new_coverage_pips_builders_x_engine_pips_after": 0.28649192552450403,
+        "new_coverage_pips_engine": 0.37438615005192116,
+        "opponent_best_margin": 0.0842460573716111,
+        "opponent_new_resources": 0.7053605244587672,
+        "pips_brick": 0.13267491283878513,
+        "pips_ore": 1.0889369963341013e-14,
+        "pips_sheep": 5.639506977954198e-15,
+        "pips_wheat": 8.25138542298767e-15,
+        "pips_wood": 0.11725485823046596,
+        "port_2to1_matched": 0.622459316743447,
+        "port_3to1": 0.5957971140661511,
+        "port_any": 0.4780236572716983,
+        "scarcity_starve": 0.8672043178022507
+      }
+    },
+    "4": {
+      "effective_example_fraction": {
+        "adjacent_to_own_prior": 1.0,
+        "engine_pips_after": 1.0,
+        "expansion_value": 1.0,
+        "grant_hardness": 0.1323529411764706,
+        "grant_wood_and_brick": 0.8970588235294118,
+        "n_adjacent_hexes": 1.0,
+        "n_distinct_resources": 1.0,
+        "n_hexes_x_second": 1.0,
+        "n_new_resources": 1.0,
+        "new_coverage_pips_builders": 0.7941176470588235,
+        "new_coverage_pips_builders_x_engine_pips_after": 0.7941176470588235,
+        "new_coverage_pips_engine": 0.8676470588235294,
+        "opponent_best_margin": 1.0,
+        "opponent_new_resources": 0.45588235294117646,
+        "pips_brick": 1.0,
+        "pips_ore": 1.0,
+        "pips_sheep": 1.0,
+        "pips_wheat": 1.0,
+        "pips_wood": 1.0,
+        "port_2to1_matched": 1.0,
+        "port_3to1": 1.0,
+        "port_any": 1.0,
+        "scarcity_starve": 0.23529411764705882
+      },
+      "measurement": {
+        "caveat": "Within-example-centred, per position, and PUBLISHED ONLY. No clause reads it. The ratified five-column pip block describes one board's dots and reads 40-75 structurally, so a VIF bound would refuse the design the spec ratified. Read a high VIF as 'this weight is not cleanly separated from its neighbours', not as a failure.",
+        "vif": {
+          "adjacent_to_own_prior": 1.1432129363333843,
+          "engine_pips_after": Infinity,
+          "expansion_value": 1.2886794519314049,
+          "grant_hardness": 1.2299489596011215,
+          "grant_wood_and_brick": 1.615701680076037,
+          "n_adjacent_hexes": Infinity,
+          "n_distinct_resources": 4.926919405804422,
+          "n_hexes_x_second": Infinity,
+          "n_new_resources": 13.357394450144184,
+          "new_coverage_pips_builders": 27.819072292692432,
+          "new_coverage_pips_builders_x_engine_pips_after": 18.73008646737307,
+          "new_coverage_pips_engine": 7.869178621602299,
+          "opponent_best_margin": 110.40175198807037,
+          "opponent_new_resources": 1.8151648047338187,
+          "pips_brick": 43.719186511578606,
+          "pips_ore": Infinity,
+          "pips_sheep": Infinity,
+          "pips_wheat": Infinity,
+          "pips_wood": 60.08376325400099,
+          "port_2to1_matched": 2.4052646166240974,
+          "port_3to1": 2.6694467939516153,
+          "port_any": 3.9893775158619764,
+          "scarcity_starve": 1.6339485547149941
+        }
+      },
+      "n_examples": 68,
+      "relative_residual": {
+        "adjacent_to_own_prior": 0.9352687744162628,
+        "engine_pips_after": 1.1698108693193033e-14,
+        "expansion_value": 0.8809019029008459,
+        "grant_hardness": 0.9016883432081445,
+        "grant_wood_and_brick": 0.7867185884260959,
+        "n_adjacent_hexes": 8.564516432123047e-15,
+        "n_distinct_resources": 0.45051812805684427,
+        "n_hexes_x_second": 8.564516432123047e-15,
+        "n_new_resources": 0.2736145098805508,
+        "new_coverage_pips_builders": 0.189595785159134,
+        "new_coverage_pips_builders_x_engine_pips_after": 0.23106284100318067,
+        "new_coverage_pips_engine": 0.3564801059936961,
+        "opponent_best_margin": 0.09517261828746176,
+        "opponent_new_resources": 0.7422359217202922,
+        "pips_brick": 0.151239058047211,
+        "pips_ore": 3.5441598982897223e-15,
+        "pips_sheep": 2.1001715909829815e-15,
+        "pips_wheat": 2.8593946848389904e-15,
+        "pips_wood": 0.12900942420465517,
+        "port_2to1_matched": 0.644790408791263,
+        "port_3to1": 0.6120534713288782,
+        "port_any": 0.5006652305023163,
+        "scarcity_starve": 0.7823134748042928
+      }
+    }
+  },
+  "ratified_exact_collinearity": [
+    {
+      "column": "pips_wheat",
+      "position": 1,
+      "relative_residual": 3.596422481514836e-15
+    },
+    {
+      "column": "pips_ore",
+      "position": 1,
+      "relative_residual": 3.9517375070430364e-15
+    },
+    {
+      "column": "pips_sheep",
+      "position": 1,
+      "relative_residual": 3.3166717184996193e-15
+    },
+    {
+      "column": "n_distinct_resources",
+      "position": 1,
+      "relative_residual": 3.865274924170278e-15
+    },
+    {
+      "column": "n_new_resources",
+      "position": 1,
+      "relative_residual": 3.865274924170278e-15
+    },
+    {
+      "column": "opponent_new_resources",
+      "position": 1,
+      "relative_residual": 3.875248742932668e-15
+    },
+    {
+      "column": "engine_pips_after",
+      "position": 1,
+      "relative_residual": 9.401831123308175e-15
+    },
+    {
+      "column": "pips_wheat",
+      "position": 2,
+      "relative_residual": 4.197392827469017e-15
+    },
+    {
+      "column": "pips_ore",
+      "position": 2,
+      "relative_residual": 1.6498424997884722e-15
+    },
+    {
+      "column": "pips_sheep",
+      "position": 2,
+      "relative_residual": 3.461854679526773e-15
+    },
+    {
+      "column": "n_distinct_resources",
+      "position": 2,
+      "relative_residual": 7.826147098914642e-15
+    },
+    {
+      "column": "n_new_resources",
+      "position": 2,
+      "relative_residual": 7.826147098914642e-15
+    },
+    {
+      "column": "engine_pips_after",
+      "position": 2,
+      "relative_residual": 2.843382060338997e-15
+    },
+    {
+      "column": "pips_wheat",
+      "position": 3,
+      "relative_residual": 8.25138542298767e-15
+    },
+    {
+      "column": "pips_ore",
+      "position": 3,
+      "relative_residual": 1.0889369963341013e-14
+    },
+    {
+      "column": "pips_sheep",
+      "position": 3,
+      "relative_residual": 5.639506977954198e-15
+    },
+    {
+      "column": "n_adjacent_hexes",
+      "position": 3,
+      "relative_residual": 2.5922748710457764e-14
+    },
+    {
+      "column": "n_hexes_x_second",
+      "position": 3,
+      "relative_residual": 2.5922748710457767e-14
+    },
+    {
+      "column": "engine_pips_after",
+      "position": 3,
+      "relative_residual": 2.7930686447747182e-14
+    },
+    {
+      "column": "pips_wheat",
+      "position": 4,
+      "relative_residual": 2.8593946848389904e-15
+    },
+    {
+      "column": "pips_ore",
+      "position": 4,
+      "relative_residual": 3.5441598982897223e-15
+    },
+    {
+      "column": "pips_sheep",
+      "position": 4,
+      "relative_residual": 2.1001715909829815e-15
+    },
+    {
+      "column": "n_adjacent_hexes",
+      "position": 4,
+      "relative_residual": 8.564516432123047e-15
+    },
+    {
+      "column": "n_hexes_x_second",
+      "position": 4,
+      "relative_residual": 8.564516432123047e-15
+    },
+    {
+      "column": "engine_pips_after",
+      "position": 4,
+      "relative_residual": 1.1698108693193033e-14
+    }
+  ],
+  "ratified_exact_collinearity_caveat": "Exact collinearity among RATIFIED columns is PUBLISHED, never acted on (V4-D1 names these columns; V4-D2's check (a) is a probe). Within an exactly-collinear group the fit sees ONE direction, and the per-column split of its weight is set by the L2 penalty rather than by the board: read those individual weights as a group, not as 'ore is worth w'. engine_pips_after is uncapped and additive in the candidate's own pips, so within one decision point it equals pips_wheat + pips_ore + pips_sheep plus an example constant \u2014 a conditional logit cannot carry an alternative-invariant main effect at all, which is the general form of the same fact. The BILINEAR term the main effect exists to support is separately identified (residual 0.23-0.54) and is unaffected. It is NOT a no-op on the FIT either: four L2-penalised standardised columns spanning ONE direction reach a given effect at a smaller total penalty than one column would, so carrying engine_pips_after materially WEAKENS the shrinkage on the wheat/ore/sheep direction. That is a consequence for what was fitted, not only for how a published weight reads.",
+  "thresholds": {
+    "effective_example_floor": 0.25,
+    "exact_collinearity_tol": 1e-09,
+    "near_exact_min_residual": 0.1
+  }
+}

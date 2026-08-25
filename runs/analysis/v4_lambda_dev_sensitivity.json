@@ -1,0 +1,305 @@
+{
+  "applied_to_primary": false,
+  "candidate": "L2_v4_features",
+  "default_grid": [
+    0.003,
+    0.01,
+    0.03,
+    0.1,
+    0.3
+  ],
+  "delta_cv_nll": 0.0,
+  "extended_grid": [
+    0.001,
+    0.002,
+    0.003,
+    0.01,
+    0.03,
+    0.1,
+    0.3
+  ],
+  "extended_grid_selection": {
+    "criterion": "grouped_cv_nll_on_game_seed",
+    "cv_nll": 1.6662924907372951,
+    "grid": [
+      {
+        "cv_nll": 2.267410408961642,
+        "l2_deviation": 0.001,
+        "temperature": 0.5
+      },
+      {
+        "cv_nll": 1.8747503484800507,
+        "l2_deviation": 0.001,
+        "temperature": 0.7
+      },
+      {
+        "cv_nll": 1.7469173121155555,
+        "l2_deviation": 0.001,
+        "temperature": 0.85
+      },
+      {
+        "cv_nll": 1.6886661251447252,
+        "l2_deviation": 0.001,
+        "temperature": 1.0
+      },
+      {
+        "cv_nll": 1.6709756344731275,
+        "l2_deviation": 0.001,
+        "temperature": 1.2
+      },
+      {
+        "cv_nll": 1.7096118224710701,
+        "l2_deviation": 0.001,
+        "temperature": 1.5
+      },
+      {
+        "cv_nll": 1.8393690215558303,
+        "l2_deviation": 0.001,
+        "temperature": 2.0
+      },
+      {
+        "cv_nll": 2.231751522189717,
+        "l2_deviation": 0.002,
+        "temperature": 0.5
+      },
+      {
+        "cv_nll": 1.8528634119569103,
+        "l2_deviation": 0.002,
+        "temperature": 0.7
+      },
+      {
+        "cv_nll": 1.7320118147311638,
+        "l2_deviation": 0.002,
+        "temperature": 0.85
+      },
+      {
+        "cv_nll": 1.679230402957928,
+        "l2_deviation": 0.002,
+        "temperature": 1.0
+      },
+      {
+        "cv_nll": 1.6673549619729198,
+        "l2_deviation": 0.002,
+        "temperature": 1.2
+      },
+      {
+        "cv_nll": 1.7126978494498388,
+        "l2_deviation": 0.002,
+        "temperature": 1.5
+      },
+      {
+        "cv_nll": 1.8503064503976396,
+        "l2_deviation": 0.002,
+        "temperature": 2.0
+      },
+      {
+        "cv_nll": 2.2117510207961715,
+        "l2_deviation": 0.003,
+        "temperature": 0.5
+      },
+      {
+        "cv_nll": 1.8409382936780614,
+        "l2_deviation": 0.003,
+        "temperature": 0.7
+      },
+      {
+        "cv_nll": 1.7242336340435696,
+        "l2_deviation": 0.003,
+        "temperature": 0.85
+      },
+      {
+        "cv_nll": 1.6747127119193426,
+        "l2_deviation": 0.003,
+        "temperature": 1.0
+      },
+      {
+        "cv_nll": 1.6662924907372951,
+        "l2_deviation": 0.003,
+        "temperature": 1.2
+      },
+      {
+        "cv_nll": 1.7155699638006539,
+        "l2_deviation": 0.003,
+        "temperature": 1.5
+      },
+      {
+        "cv_nll": 1.8576488231554666,
+        "l2_deviation": 0.003,
+        "temperature": 2.0
+      },
+      {
+        "cv_nll": 2.153293768876002,
+        "l2_deviation": 0.01,
+        "temperature": 0.5
+      },
+      {
+        "cv_nll": 1.8088297622765865,
+        "l2_deviation": 0.01,
+        "temperature": 0.7
+      },
+      {
+        "cv_nll": 1.7057976684912877,
+        "l2_deviation": 0.01,
+        "temperature": 0.85
+      },
+      {
+        "cv_nll": 1.667014965211214,
+        "l2_deviation": 0.01,
+        "temperature": 1.0
+      },
+      {
+        "cv_nll": 1.66984827108551,
+        "l2_deviation": 0.01,
+        "temperature": 1.2
+      },
+      {
+        "cv_nll": 1.7315960981919594,
+        "l2_deviation": 0.01,
+        "temperature": 1.5
+      },
+      {
+        "cv_nll": 1.8870868191209227,
+        "l2_deviation": 0.01,
+        "temperature": 2.0
+      },
+      {
+        "cv_nll": 2.119721256005814,
+        "l2_deviation": 0.03,
+        "temperature": 0.5
+      },
+      {
+        "cv_nll": 1.7968495947949885,
+        "l2_deviation": 0.03,
+        "temperature": 0.7
+      },
+      {
+        "cv_nll": 1.705530597216074,
+        "l2_deviation": 0.03,
+        "temperature": 0.85
+      },
+      {
+        "cv_nll": 1.6760591135246328,
+        "l2_deviation": 0.03,
+        "temperature": 1.0
+      },
+      {
+        "cv_nll": 1.6886096478262353,
+        "l2_deviation": 0.03,
+        "temperature": 1.2
+      },
+      {
+        "cv_nll": 1.760833157940876,
+        "l2_deviation": 0.03,
+        "temperature": 1.5
+      },
+      {
+        "cv_nll": 1.9267896079905593,
+        "l2_deviation": 0.03,
+        "temperature": 2.0
+      },
+      {
+        "cv_nll": 2.141176223120748,
+        "l2_deviation": 0.1,
+        "temperature": 0.5
+      },
+      {
+        "cv_nll": 1.8244728928136875,
+        "l2_deviation": 0.1,
+        "temperature": 0.7
+      },
+      {
+        "cv_nll": 1.73786105741926,
+        "l2_deviation": 0.1,
+        "temperature": 0.85
+      },
+      {
+        "cv_nll": 1.7126326567240155,
+        "l2_deviation": 0.1,
+        "temperature": 1.0
+      },
+      {
+        "cv_nll": 1.7298966622563274,
+        "l2_deviation": 0.1,
+        "temperature": 1.2
+      },
+      {
+        "cv_nll": 1.807219569465493,
+        "l2_deviation": 0.1,
+        "temperature": 1.5
+      },
+      {
+        "cv_nll": 1.9776511302140785,
+        "l2_deviation": 0.1,
+        "temperature": 2.0
+      },
+      {
+        "cv_nll": 2.2060066532410767,
+        "l2_deviation": 0.3,
+        "temperature": 0.5
+      },
+      {
+        "cv_nll": 1.8769405455086794,
+        "l2_deviation": 0.3,
+        "temperature": 0.7
+      },
+      {
+        "cv_nll": 1.7859051585822578,
+        "l2_deviation": 0.3,
+        "temperature": 0.85
+      },
+      {
+        "cv_nll": 1.7580732992090744,
+        "l2_deviation": 0.3,
+        "temperature": 1.0
+      },
+      {
+        "cv_nll": 1.7732086723508997,
+        "l2_deviation": 0.3,
+        "temperature": 1.2
+      },
+      {
+        "cv_nll": 1.8484933127971297,
+        "l2_deviation": 0.3,
+        "temperature": 1.5
+      },
+      {
+        "cv_nll": 2.0163594265072797,
+        "l2_deviation": 0.3,
+        "temperature": 2.0
+      }
+    ],
+    "k": 5,
+    "l2_deviation_boundary": false,
+    "l2_deviation_grid": [
+      0.001,
+      0.002,
+      0.003,
+      0.01,
+      0.03,
+      0.1,
+      0.3
+    ],
+    "temperature_boundary": false,
+    "temperature_grid": [
+      0.5,
+      0.7,
+      0.85,
+      1.0,
+      1.2,
+      1.5,
+      2.0
+    ]
+  },
+  "note": "REPORT ONLY. The frozen scorer_weights_v2.json was selected on the DEFAULT grid and is unchanged; adopting the extended grid means refitting and refreezing the primary, which Amendment A1 reserves for the owner.",
+  "question": "L2 selected the MINIMUM of LAMBDA_DEVIATION_GRID. How much grouped-CV NLL is on the other side of that boundary?",
+  "selected_on_default": {
+    "cv_nll": 1.6662924907372951,
+    "l2_deviation": 0.003,
+    "temperature": 1.2
+  },
+  "selected_on_extended": {
+    "cv_nll": 1.6662924907372951,
+    "l2_deviation": 0.003,
+    "temperature": 1.2
+  }
+}

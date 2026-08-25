@@ -161,7 +161,8 @@ python scripts/train.py --dry-run           # validate config without training
 
 ```bash
 tensorboard --logdir runs/train/
-make test          # pytest tests/unit
+make test          # pytest tests/unit -m "not draft_search_full"
+make draft-search-full  # the opt-in full draft-search pass (minutes)
 make lint          # ruff
 make typecheck     # mypy
 ```

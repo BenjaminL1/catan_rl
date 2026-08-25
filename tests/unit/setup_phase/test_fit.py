@@ -12,11 +12,15 @@ from catan_rl.labeling.store import load_scenarios
 from catan_rl.setup_phase.fit import (
     ROAD_NULL_FEATURE,
     FitError,
+    _seed_folds,
     build_examples,
     fit_scorer,
+    settlement_grades,
     training_rows,
 )
 from catan_rl.setup_phase.scorer import (
+    DRAFT_SEARCH_ARTIFACT_VERSION,
+    DraftSearchArtifactError,
     ScorerOverwriteError,
     load_weights,
     save_weights,
@@ -24,6 +28,7 @@ from catan_rl.setup_phase.scorer import (
 from catan_rl.setup_phase.scorer_features import (
     PILOT_FEATURE_NAMES,
     SETTLEMENT_FEATURE_NAMES,
+    V4_SETTLEMENT_FEATURE_NAMES,
 )
 
 
@@ -271,3 +276,137 @@ class TestFit:
         )
         assert np.all(np.isfinite(scores[scenario.legal_settlement_corners]))
         assert np.all(np.isneginf(scores[illegal]))
+
+
+class TestSeedFoldsRefusesNonPositiveK:
+    """V4-D2 rider: ``_seed_folds`` used to die with ``ZeroDivisionError``.
+
+    ``n_folds = min(k, len(seeds))`` is <= 0 for any non-positive ``k``, and the
+    round-robin deal then evaluates ``folds[position % 0]``. The exception named
+    an arithmetic accident rather than the argument that caused it, which is the
+    difference between "the fit is broken" and "you asked for zero folds".
+    """
+
+    @pytest.mark.parametrize("k", [0, -1, -5])
+    def test_non_positive_k_is_a_named_refusal(self, corpus: list[dict], k: int) -> None:
+        examples = build_examples(training_rows(corpus))
+        with pytest.raises(FitError, match="k must be a positive number of folds"):
+            _seed_folds(examples, k)
+
+    def test_positive_k_still_folds(self, corpus: list[dict]) -> None:
+        examples = build_examples(training_rows(corpus))
+        assert _seed_folds(examples, 2)
+
+
+class TestSettlementGroupedCV:
+    """V4-D2 rider: the settlement head gains the road head's out-of-sample report.
+
+    The selection headline for the whole V4 ladder is grouped-CV NLL. Before
+    this rider the settlement head reported an IN-SAMPLE NLL only, which cannot
+    select features at all: every rung of the ladder adds columns, and in-sample
+    NLL falls when columns are added whether or not they carry signal.
+    """
+
+    def test_report_exists_and_is_grouped_out_of_sample(self, corpus: list[dict]) -> None:
+        result = fit_scorer(corpus, version="t", seed=0, iters=100)
+        cv = result.metrics["settlement_cv"]
+        assert cv["evaluation"] == "out_of_sample_kfold_grouped_by_game_seed"
+        assert cv["k"] == len({r["game_seed"] for r in corpus if r["replay_of"] is None})
+        held_out_seeds = [s for f in cv["folds"] for s in f["game_seeds_held_out"]]
+        assert len(held_out_seeds) == len(set(held_out_seeds))  # no board in two folds
+        assert sum(f["n_held_out"] for f in cv["folds"]) == result.metrics["n_labels"]
+
+    def test_the_in_sample_number_is_carried_so_the_optimism_gap_is_readable(
+        self, corpus: list[dict]
+    ) -> None:
+        result = fit_scorer(corpus, version="t", seed=0, iters=100)
+        cv = result.metrics["settlement_cv"]
+        assert cv["in_sample"]["nll"] == result.metrics["settlement"]["nll"]
+        assert cv["optimism_nll"] == pytest.approx(cv["nll"] - cv["in_sample"]["nll"])
+
+    def test_road_null_report_shape_is_unchanged_by_the_shared_helper(
+        self, corpus: list[dict]
+    ) -> None:
+        """The two heads now share fold machinery; the road report must not move.
+
+        ``road_null_baseline`` is read by the AC3 continuity numbers and by the
+        existing tests above, so the refactor is only safe if its keys — and the
+        per-fold rows — keep their exact shape.
+        """
+        result = fit_scorer(corpus, version="t", seed=0, iters=100)
+        null = result.metrics["road_null_baseline"]
+        assert set(null["folds"][0]) == {
+            "fold",
+            "n_train",
+            "n_held_out",
+            "game_seeds_held_out",
+            "road_nll",
+            "null_nll",
+            "road_agreement",
+            "null_agreement",
+        }
+
+
+class TestSettlementDesignSelection:
+    """``v4`` is a SECOND named design, not a ``FEATURE_VERSION`` bump.
+
+    V4-D3 AS WRITTEN said the feature version bumps once L2 or L3 wins
+    selection, L2 DID win, and this implementation did not bump it — the
+    deviation was real and is legalized going forward by Amendment A1.2
+    (2026-08-25), not spec-conformant when written. The practical stake in
+    keeping the tag put is that bumping it would stop the shipped v1 artifact
+    loading and make the 44.8% clear-bar result unreproducible at HEAD.
+    """
+
+    def test_v3_is_the_default_everywhere(self, corpus: list[dict]) -> None:
+        default = build_examples(training_rows(corpus))
+        explicit = build_examples(training_rows(corpus), design="v3")
+        assert default[0].settlement_x.shape == explicit[0].settlement_x.shape
+        assert default[0].settlement_x.shape[1] == len(SETTLEMENT_FEATURE_NAMES) == 16
+
+    def test_v4_widens_the_block_by_the_seven_new_columns(self, corpus: list[dict]) -> None:
+        v4 = build_examples(training_rows(corpus), design="v4")
+        assert v4[0].settlement_x.shape[1] == len(V4_SETTLEMENT_FEATURE_NAMES) == 23
+
+    def test_the_v4_block_starts_with_the_v3_block(self, corpus: list[dict]) -> None:
+        rows = training_rows(corpus)
+        v3 = build_examples(rows, design="v3")
+        v4 = build_examples(rows, design="v4")
+        for a, b in zip(v3, v4, strict=True):
+            assert np.array_equal(a.settlement_x, b.settlement_x[:, :16])
+
+    def test_the_fit_records_which_design_it_used(self, corpus: list[dict]) -> None:
+        result = fit_scorer(corpus, version="t", seed=0, iters=20, design="v4")
+        assert result.metrics["settlement_design"] == "v4"
+        assert result.metrics["n_settlement_features"] == 23
+        assert tuple(result.scorer.settlement.feature_names) == V4_SETTLEMENT_FEATURE_NAMES
+
+    def test_an_unknown_design_is_refused(self, corpus: list[dict]) -> None:
+        with pytest.raises(FitError, match="unknown settlement design"):
+            build_examples(training_rows(corpus), design="v9")
+
+
+class TestStaticGradingRefusesADraftSearchBeamPrior:
+    """SHOULD-FIX (a). ``v2d``'s weights ORDER the beam; they are not the model
+    the exam grades, which is the backed-up Charlesworth leaf."""
+
+    def test_settlement_grades_raises(self, corpus: list[dict]) -> None:
+        kept = training_rows(corpus)
+        scorer = fit_scorer(kept, version=DRAFT_SEARCH_ARTIFACT_VERSION, iters=50)
+        with pytest.raises(DraftSearchArtifactError, match="beam prior"):
+            settlement_grades(scorer.scorer, kept)
+
+    def test_score_vertices_for_raises(self, corpus: list[dict]) -> None:
+        from catan_rl.setup_phase.fit import context_for_row
+
+        kept = training_rows(corpus)
+        scorer = fit_scorer(kept, version=DRAFT_SEARCH_ARTIFACT_VERSION, iters=50)
+        ctx, _scenario = context_for_row(kept[0])
+        with pytest.raises(DraftSearchArtifactError, match="beam prior"):
+            scorer.scorer.score_vertices_for(ctx)
+
+    def test_a_STATIC_artifact_is_unaffected(self, corpus: list[dict]) -> None:
+        kept = training_rows(corpus)
+        scorer = fit_scorer(kept, version="v2", iters=50)
+        assert scorer.scorer.is_draft_search_prior is False
+        assert len(settlement_grades(scorer.scorer, kept)) == len(kept)

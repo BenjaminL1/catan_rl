@@ -38,11 +38,17 @@ from catan_rl.setup_phase.scorer_features import (
     N_EDGES,
     N_VERTICES,
     ROAD_FEATURE_NAMES,
+    SETTLEMENT_DESIGN_V3,
+    SETTLEMENT_DESIGNS,
     SETTLEMENT_FEATURE_NAMES,
     SetupContext,
     all_road_features,
-    all_settlement_features,
 )
+
+DRAFT_SEARCH_ARTIFACT_VERSION: str = "v2d"
+"""The artifact version V4-D3 gives the draft-search rung. Named here rather
+than only in the freeze script because the REFUSAL lives here: a version string
+whose meaning is enforced in one place and spelled in another drifts."""
 
 
 class ScorerVersionError(ValueError):
@@ -52,6 +58,19 @@ class ScorerVersionError(ValueError):
 class ScorerOverwriteError(ValueError):
     """Raised when a save would replace an artifact carrying the SAME ``version``
     with DIFFERENT weights (spec D6: "each refit bumps the artifact version")."""
+
+
+class DraftSearchArtifactError(ValueError):
+    """Raised when a DRAFT-SEARCH artifact is asked to grade a pick statically.
+
+    A ``v2d`` artifact's weights are the search's BEAM PRIOR: they order which
+    children get expanded and are NOT the quantity the exam grades, which is
+    the backed-up Charlesworth leaf produced by
+    :func:`catan_rl.setup_phase.draft_search.root_scores`. Scoring the head
+    directly grades a DIFFERENT MODEL and silently reports the answer as the
+    candidate's. The freeze script used to say so in a provenance ``note``; a
+    note is documentation, and the number a note fails to prevent is
+    indistinguishable from a real one once it is in a report."""
 
 
 @dataclass(frozen=True)
@@ -116,6 +135,55 @@ class SetupScorer:
     road: ScorerWeights
     version: str
     provenance: dict[str, Any]
+    settlement_design: str = SETTLEMENT_DESIGN_V3
+    """WHICH named design matrix the settlement weights were fitted against.
+
+    ``feature_version`` alone does not identify a static artifact's columns.
+    Amendment A1.2 (2026-08-25) RATIFIES this dispatch: ``FEATURE_VERSION``
+    stays the BASE-DESIGN tag and each artifact names its own settlement
+    design, with v1 and v2 both loadable at HEAD indefinitely (AC4
+    strengthened, not weakened). Said plainly, because the amendment
+    requires it: V4-D3 AS WRITTEN said the feature version bumps once L2 or
+    L3 wins selection, L2 DID win, and this implementation did not bump it.
+    The deviation was real and is legalized by A1.2 going forward — it was
+    not spec-conformant when written.
+
+    What the axis buys is the check the bump would otherwise have given:
+    without it a 23-column ``v4`` static fit would save and load as if it were
+    the 16-column ``v3`` one and be silently scored against whatever the build
+    computes — exactly the defect :data:`FEATURE_VERSION`'s hard refusal exists
+    to prevent. It is a WEAKER guarantee than a version bump, and honestly so:
+    a design stamp catches a changed column SET, never changed arithmetic
+    inside a design whose name did not move. The pooled writer already carries
+    the same stamp; this is its static twin.
+
+    Defaults to ``v3``, so every artifact written before the axis existed —
+    ``scorer_weights_v1.json`` among them — loads unchanged.
+    """
+
+    @property
+    def is_draft_search_prior(self) -> bool:
+        """Are these weights a draft-search BEAM PRIOR rather than a scorer?
+
+        True for the ``v2d`` artifact version and for any artifact whose
+        provenance carries a ``draft_search`` block. Both, because the version
+        string and the provenance block are written by the same freeze step and
+        either one alone going missing must not turn the refusal off.
+        """
+        return (
+            str(self.version) == DRAFT_SEARCH_ARTIFACT_VERSION or "draft_search" in self.provenance
+        )
+
+    def refuse_static_grading(self) -> None:
+        """Raise :class:`DraftSearchArtifactError` if these weights are a beam prior."""
+        if self.is_draft_search_prior:
+            raise DraftSearchArtifactError(
+                f"artifact version {self.version!r} is a DRAFT-SEARCH beam prior. "
+                f"Grading a pick with this head scores the wrong model: the "
+                f"candidate's score is draft_search.root_scores over the backed-up "
+                f"Charlesworth leaf, and this head only orders the beam. Run the "
+                f"search, or grade a static artifact."
+            )
 
     def score_vertices(
         self,
@@ -129,7 +197,17 @@ class SetupScorer:
         return self.score_vertices_for(ctx)
 
     def score_vertices_for(self, ctx: SetupContext) -> np.ndarray:
-        raw = self.settlement.score(all_settlement_features(ctx))
+        self.refuse_static_grading()
+        design_names, build_block = SETTLEMENT_DESIGNS[self.settlement_design]
+        block = build_block(ctx)
+        if tuple(self.settlement.feature_names) != tuple(design_names):
+            # A fit may use a COLUMN SUBSET of its design (the identifiability
+            # suite drops columns). Select them by NAME rather than trusting the
+            # widths to line up: an unnoticed mismatch is a broadcast error at
+            # best and a silently permuted design matrix at worst.
+            index = {str(n): i for i, n in enumerate(design_names)}
+            block = block[:, [index[str(n)] for n in self.settlement.feature_names]]
+        raw = self.settlement.score(block)
         out = np.full(N_VERTICES, -np.inf, dtype=np.float64)
         legal = ctx.legal_settlements
         out[legal] = raw[legal]
@@ -162,6 +240,7 @@ class SetupScorer:
         return {
             "version": self.version,
             "feature_version": FEATURE_VERSION,
+            "settlement_design": self.settlement_design,
             "settlement": self.settlement.to_dict(),
             "road": self.road.to_dict(),
             "provenance": self.provenance,
@@ -169,11 +248,32 @@ class SetupScorer:
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> SetupScorer:
+        settlement = ScorerWeights.from_dict(payload["settlement"])
+        # Absent ``settlement_design`` means the artifact predates the axis, and
+        # everything that does is v3 by construction.
+        design = str(payload.get("settlement_design", SETTLEMENT_DESIGN_V3))
+        if design not in SETTLEMENT_DESIGNS:
+            raise ScorerVersionError(
+                f"artifact names settlement_design {design!r}, which this build "
+                f"does not define (known: {sorted(SETTLEMENT_DESIGNS)}). "
+                f"feature_version {payload.get('feature_version')!r} does not pin "
+                f"the design, so the columns cannot be checked."
+            )
+        known = set(SETTLEMENT_DESIGNS[design][0])
+        unknown = [n for n in settlement.feature_names if n not in known]
+        if unknown:
+            raise ScorerVersionError(
+                f"artifact carries settlement columns absent from design "
+                f"{design!r}: {unknown}. The design's arithmetic has changed "
+                f"under a stamp that did not; refit rather than scoring these "
+                f"weights."
+            )
         return cls(
-            settlement=ScorerWeights.from_dict(payload["settlement"]),
+            settlement=settlement,
             road=ScorerWeights.from_dict(payload["road"]),
             version=str(payload["version"]),
             provenance=dict(payload.get("provenance", {})),
+            settlement_design=design,
         )
 
 
@@ -187,6 +287,7 @@ def _model_payload(payload: dict[str, Any]) -> dict[str, Any]:
     """
     return {
         "feature_version": payload.get("feature_version"),
+        "settlement_design": payload.get("settlement_design", SETTLEMENT_DESIGN_V3),
         "settlement": payload.get("settlement"),
         "road": payload.get("road"),
     }
@@ -394,9 +495,11 @@ def top_k(scores: np.ndarray, k: int, *, legal: np.ndarray | None = None) -> lis
 
 
 __all__ = [
+    "DRAFT_SEARCH_ARTIFACT_VERSION",
     "FEATURE_VERSION",
     "ROAD_FEATURE_NAMES",
     "SETTLEMENT_FEATURE_NAMES",
+    "DraftSearchArtifactError",
     "PickGrade",
     "ScorerOverwriteError",
     "ScorerVersionError",

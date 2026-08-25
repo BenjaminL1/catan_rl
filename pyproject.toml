@@ -223,6 +223,15 @@ module = [
   "catan_rl.setup_phase.fit",
   "catan_rl.setup_phase.gate",
   "catan_rl.setup_phase.wr_probe",
+  # V4 ladder + exam machinery (spec ``setup-scorer-v4-and-deciding-exam``).
+  # A new module under ``catan_rl.setup_phase.*`` inherits the package's
+  # transition-period ``ignore_errors = true`` unless it is named HERE, so
+  # every module this slice adds is listed or it silently escapes typecheck.
+  "catan_rl.setup_phase.corpus",
+  "catan_rl.setup_phase.identifiability",
+  "catan_rl.setup_phase.pooled_fit",
+  "catan_rl.setup_phase.draft_search",
+  "catan_rl.setup_phase.selection",
 ]
 ignore_errors = false
 
@@ -234,6 +243,12 @@ markers = [
   "slow: tests that take >5s",
   "integration: smoke training tests that run a full env loop",
   "gpu: tests requiring CUDA",
+  # V4-D1: the full draft-search pass over the label corpus takes tens of
+  # minutes. Registering the marker is NOT enough to keep it out of
+  # ``make test-unit`` — that target runs ``pytest tests/unit`` with no ``-m``
+  # filter — so the Makefile target carries ``-m "not draft_search_full"`` and
+  # ``make draft-search-full`` is the way in.
+  "draft_search_full: full-corpus draft-search pass; opt-in, never in make test-unit",
 ]
 filterwarnings = [
   "ignore::DeprecationWarning:pygame.*",

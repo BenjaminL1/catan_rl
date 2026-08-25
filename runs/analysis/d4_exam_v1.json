@@ -1,0 +1,285 @@
+{
+  "alpha": 0.05,
+  "anchoring_control": {
+    "arms_divergent": false,
+    "fraction_no_reveal": 0.44086021505376344,
+    "gate_subset": "all_fresh_picks",
+    "n_no_reveal": 123,
+    "required_fraction": 0.2,
+    "satisfied": true
+  },
+  "arms": {
+    "no_reveal": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": -0.06330511356205887,
+        "ci_upper": 0.12834576396856295,
+        "delta": 0.032520325203252036,
+        "n": 123,
+        "rate_a": 0.3983739837398374,
+        "rate_b": 0.36585365853658536
+      },
+      "label": "no_reveal",
+      "n": 123,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 9.223950819000773,
+        "ci_upper": 17.47916640151731,
+        "delta": 13.351558610259042,
+        "n": 123,
+        "rate_a": -1.8359693756638618,
+        "rate_b": -15.187527985922904
+      }
+    },
+    "reveal": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": -0.000195156136480773,
+        "ci_upper": 0.16686182280314743,
+        "delta": 0.08333333333333333,
+        "n": 156,
+        "rate_a": 0.391025641025641,
+        "rate_b": 0.3076923076923077
+      },
+      "label": "reveal",
+      "n": 156,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 11.606562989982796,
+        "ci_upper": 17.896581863764723,
+        "delta": 14.751572426873759,
+        "n": 156,
+        "rate_a": -1.9890716357931546,
+        "rate_b": -16.740644062666917
+      }
+    }
+  },
+  "by_position": {
+    "1": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": -0.14949406897996995,
+        "ci_upper": 0.12092264040854137,
+        "delta": -0.014285714285714285,
+        "n": 70,
+        "rate_a": 0.44285714285714284,
+        "rate_b": 0.45714285714285713
+      },
+      "label": "position_1",
+      "n": 70,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 3.555327121622198,
+        "ci_upper": 7.95251182918498,
+        "delta": 5.753919475403589,
+        "n": 70,
+        "rate_a": -1.6284755354307228,
+        "rate_b": -7.382395010834314
+      }
+    },
+    "2": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": -0.07298069822284248,
+        "ci_upper": 0.1586949839371282,
+        "delta": 0.04285714285714286,
+        "n": 70,
+        "rate_a": 0.2714285714285714,
+        "rate_b": 0.22857142857142856
+      },
+      "label": "position_2",
+      "n": 70,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 14.215189907116834,
+        "ci_upper": 28.30656577440357,
+        "delta": 21.2608778407602,
+        "n": 70,
+        "rate_a": -2.5795979934301343,
+        "rate_b": -23.84047583419034
+      }
+    },
+    "3": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": 0.002946268293534088,
+        "ci_upper": 0.25419658884932306,
+        "delta": 0.12857142857142856,
+        "n": 70,
+        "rate_a": 0.42857142857142855,
+        "rate_b": 0.3
+      },
+      "label": "position_3",
+      "n": 70,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 8.053088140141035,
+        "ci_upper": 15.415984188570263,
+        "delta": 11.73453616435565,
+        "n": 70,
+        "rate_a": -1.7254783627555372,
+        "rate_b": -13.46001452711119
+      }
+    },
+    "4": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": -0.039326271263607604,
+        "ci_upper": 0.21323931474186847,
+        "delta": 0.08695652173913043,
+        "n": 69,
+        "rate_a": 0.43478260869565216,
+        "rate_b": 0.34782608695652173
+      },
+      "label": "position_4",
+      "n": 69,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 12.596966113739022,
+        "ci_upper": 23.085169075182947,
+        "delta": 17.841067594460984,
+        "n": 69,
+        "rate_a": -1.750301101119414,
+        "rate_b": -19.5913686955804
+      }
+    }
+  },
+  "calibration": {
+    "clear": {
+      "mean_top1_margin": 0.22777168966471212,
+      "median_top1_margin": 0.15556573432491438,
+      "n": 58
+    },
+    "close": {
+      "mean_top1_margin": 0.2172264713031972,
+      "median_top1_margin": 0.17085483668967605,
+      "n": 221
+    },
+    "note": "top-1 minus top-2 PROBABILITY under the scorer's masked softmax. High margin on 'close' picks or low margin on 'clear' picks maps a missing feature; it is a diagnostic, never part of the verdict."
+  },
+  "clarity": {
+    "clear": {
+      "bar": 0.7,
+      "bar_read_on": "point_estimate_and_wilson_lower_bound",
+      "baseline": {
+        "ci_lower": 0.2962802636558508,
+        "ci_upper": 0.5420159183926219,
+        "n": 58,
+        "n_hits": 24,
+        "rate": 0.41379310344827586
+      },
+      "ci_floor": 0.5,
+      "metric": "scorer_top1_equals_owner",
+      "min_picks": 10,
+      "satisfied": false,
+      "scorer": {
+        "ci_lower": 0.32749854038885545,
+        "ci_upper": 0.5754791688402282,
+        "n": 58,
+        "n_hits": 26,
+        "rate": 0.4482758620689655
+      },
+      "status": "below_bar"
+    },
+    "close": {
+      "baseline": {
+        "ci_lower": 0.5314952555949197,
+        "ci_upper": 0.6597506126019546,
+        "n": 221,
+        "n_hits": 132,
+        "rate": 0.5972850678733032
+      },
+      "metric": "owner_pick_in_scorer_top3",
+      "scorer": {
+        "ci_lower": 0.6239187011820866,
+        "ci_upper": 0.7452303002211824,
+        "n": 221,
+        "n_hits": 152,
+        "rate": 0.6877828054298643
+      }
+    }
+  },
+  "clear_top1_bar_status": "below_bar",
+  "enough_picks": true,
+  "gate_subset": "all_fresh_picks",
+  "kill_bar": {
+    "bar": 300,
+    "cumulative_fresh_picks": 279,
+    "dead": false,
+    "delta_gt_0": true,
+    "metric": "picks_2_4_paired_log_probability",
+    "n_all_fresh_picks": 279,
+    "n_picks_2_4": 209,
+    "reached": false,
+    "subset": "all_fresh_picks"
+  },
+  "min_fresh_picks": 150,
+  "n_fresh_picks": 279,
+  "n_gate_picks": 279,
+  "overall": {
+    "agreement": {
+      "alpha": 0.05,
+      "ci_lower": -0.0020000628695715436,
+      "ci_upper": 0.12386386215272566,
+      "delta": 0.06093189964157706,
+      "n": 279,
+      "rate_a": 0.3942652329749104,
+      "rate_b": 0.3333333333333333
+    },
+    "label": "overall",
+    "n": 279,
+    "paired": {
+      "alpha": 0.05,
+      "ci_lower": 11.607224920162757,
+      "ci_upper": 16.661499149042754,
+      "delta": 14.134362034602756,
+      "n": 279,
+      "rate_a": -1.9215749404673377,
+      "rate_b": -16.055936975070093
+    }
+  },
+  "pass_clauses": {
+    "anchoring_control": true,
+    "clear_top1_bar": false,
+    "enough_picks": true,
+    "overall_log_prob_ci_lower_gt_0": true
+  },
+  "passes": false,
+  "picks_2_4": {
+    "agreement": {
+      "alpha": 0.05,
+      "ci_lower": 0.015496820619942828,
+      "ci_upper": 0.15675198320780837,
+      "delta": 0.0861244019138756,
+      "n": 209,
+      "rate_a": 0.37799043062200954,
+      "rate_b": 0.291866028708134
+    },
+    "label": "picks_2_4",
+    "n": 209,
+    "paired": {
+      "alpha": 0.05,
+      "ci_lower": 13.735347190660953,
+      "ci_upper": 20.147070458869365,
+      "delta": 16.94120882476516,
+      "n": 209,
+      "rate_a": -2.0197422053121366,
+      "rate_b": -18.960951030077293
+    }
+  },
+  "primary_metric": "paired_mean_log_probability_of_owner_pick",
+  "relational_weights": {
+    "v1": {
+      "opponent_best_margin": 0.32437356613269586,
+      "opponent_new_resources": -0.14391743485728248,
+      "scarcity_starve": 0.3523723187652309
+    }
+  },
+  "scorer_wilson": {
+    "ci_lower": 0.3387307828833087,
+    "ci_upper": 0.4526717920973603,
+    "n": 279,
+    "n_agree": 110,
+    "rate": 0.3942652329749104
+  }
+}

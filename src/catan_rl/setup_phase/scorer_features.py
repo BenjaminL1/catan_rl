@@ -543,3 +543,184 @@ def all_road_features(ctx: SetupContext, settlement: int, legal_edges: np.ndarra
     for e in np.flatnonzero(legal):
         out[e] = road_features(ctx, settlement, int(e))
     return out
+
+
+# ---------------------------------------------------------------------------
+# L2 — the v4 candidate columns (spec ``setup-scorer-v4-and-deciding-exam``, D1)
+# ---------------------------------------------------------------------------
+COVERAGE_CAP: float = 3.0
+"""Pips per resource above which more of the same resource stops counting as
+COVERAGE. Three dots is roughly "you will see this resource most turns"; the
+sixth dot of wood does not make a wood shortage less likely, it makes a wood
+surplus bigger. Pinned rather than fitted for the same reason
+:data:`NEW_RESOURCE_BONUS` is: a free parameter inside an input column is a
+parameter the likelihood cannot see."""
+
+BUILDER_RESOURCES: tuple[str, ...] = ("WOOD", "BRICK")
+"""The roads-and-settlements half of the opening. Wood and brick buy the
+expansion that picks 2-4 are actually about."""
+
+ENGINE_RESOURCES: tuple[str, ...] = ("WHEAT", "ORE", "SHEEP")
+"""OWS — the cities-and-development half. Named as a group because the owner's
+annotations reason about "OWS context" as one thing, and because the D4 miss
+clustering put 19.5% of DIFFERs in exactly that class."""
+
+V4_EXTRA_FEATURE_NAMES: tuple[str, ...] = (
+    "new_coverage_pips_builders",
+    "new_coverage_pips_engine",
+    "engine_pips_after",
+    "new_coverage_pips_builders_x_engine_pips_after",
+    "adjacent_to_own_prior",
+    "grant_wood_and_brick",
+    "grant_hardness",
+)
+"""The ONLY columns V4-D1 ratified for L2, in design-matrix order.
+
+Deliberately APPEND-ONLY relative to :data:`SETTLEMENT_FEATURE_NAMES`:
+``n_new_resources`` is KEPT (nothing is replaced), so
+:data:`PILOT_FEATURE_NAMES` stays an exact subset, the AC3 continuity
+machinery keeps working, and the ``own_value`` convention is untouched.
+
+Two columns are conspicuously ABSENT because the spec's non-goals forbid them:
+a CLIP GATE on the OWS interaction (the conditionality ships as the raw
+bilinear below, with both main effects present) and any fitted sigmoid. The
+family is linear in parameters; clip thresholds {6, 8, 10} are producible as a
+pre-registered sensitivity report and never as a fitted variant.
+
+``grant_hardness`` is here as its ORTHOGONALIZED partial-coverage remainder and
+is included in a fit ONLY if it survives
+:mod:`catan_rl.setup_phase.identifiability`. The council measured the naive
+version at ~99% expressible from existing columns; a column that fails the
+suite is DROPPED and the failure recorded, which is the designed outcome rather
+than a defect."""
+
+V4_SETTLEMENT_FEATURE_NAMES: tuple[str, ...] = SETTLEMENT_FEATURE_NAMES + V4_EXTRA_FEATURE_NAMES
+"""The L2 design: v3's sixteen columns, then V4's seven, in that order.
+
+This is a SECOND named design, not a bump of :data:`FEATURE_VERSION`.
+Amendment A1.2 (2026-08-25) RATIFIES this dispatch: ``FEATURE_VERSION`` stays
+the BASE-DESIGN tag and each artifact names its own settlement design, with v1
+and v2 both loadable at HEAD indefinitely (AC4 strengthened, not weakened).
+Said plainly, because the amendment requires it: V4-D3 AS WRITTEN said the
+feature version bumps once L2 or L3 wins selection, L2 DID win, and this
+implementation did not bump it. The deviation was real and is legalized by A1.2
+going forward — it was not spec-conformant when written.
+The practical stake in keeping the tag put is that a bump stops the shipped v1
+artifact loading and stops the 44.8% clear-bar number being reproducible at
+HEAD — a reason to prefer the dispatch, never a reason it was already
+permitted."""
+
+N_V4_SETTLEMENT_FEATURES: int = len(V4_SETTLEMENT_FEATURE_NAMES)
+
+_BUILDER_COLS: tuple[int, ...] = tuple(RESOURCES_CW.index(r) for r in BUILDER_RESOURCES)
+_ENGINE_COLS: tuple[int, ...] = tuple(RESOURCES_CW.index(r) for r in ENGINE_RESOURCES)
+
+
+def _new_coverage_pips(own_prior: np.ndarray, gained: np.ndarray, cols: Sequence[int]) -> float:
+    """Capped coverage this candidate ADDS, summed over ``cols``.
+
+    ``min(prior + gained, cap) - min(prior, cap)`` per resource: the pip-scaled
+    generalisation of ``n_new_resources``, which counts the same event as 0/1.
+    A first 5-pip wheat and a first 2-pip wheat are both "one new resource" to
+    the old column and are not the same pick.
+    """
+    total = 0.0
+    for c in cols:
+        before = min(float(own_prior[c]), COVERAGE_CAP)
+        after = min(float(own_prior[c]) + float(gained[c]), COVERAGE_CAP)
+        total += after - before
+    return total
+
+
+def adjacent_to_own_prior(ctx: SetupContext, vertex: int) -> float:
+    """1.0 iff ``vertex`` is within TWO road hops of one of this seat's own
+    prior settlements.
+
+    Hop distance 2 is the whole definition. Hop 0 and hop 1 cannot occur — a
+    legal candidate is never a prior settlement nor its neighbour, because the
+    Catan distance rule already forbids both — so "within 2" and "exactly 2"
+    name the same set here, and the implementation says ``<= 2`` because that
+    is the claim being made rather than an accident of the legality mask.
+
+    Pinned by a HAND FIXTURE (``test_scorer_features``), not by an assertion
+    against ``_hop_distances``: checking a BFS against itself would pass for
+    any definition of distance the module happened to implement.
+    """
+    if not ctx.own_vertices:
+        return 0.0
+    return 1.0 if min(int(ctx.distances[vertex, v]) for v in ctx.own_vertices) <= 2 else 0.0
+
+
+def v4_extra_features(ctx: SetupContext, vertex: int) -> np.ndarray:
+    """The ``(7,)`` L2 block for one candidate settlement vertex."""
+    pips = ctx.pips[vertex]
+    produces = pips > 0.0
+
+    builders = _new_coverage_pips(ctx.own_pips, pips, _BUILDER_COLS)
+    engine_new = _new_coverage_pips(ctx.own_pips, pips, _ENGINE_COLS)
+    # UNCAPPED on purpose, and different in kind from the coverage columns
+    # beside it: "how big is my OWS engine once I take this" is a magnitude,
+    # not a coverage question, and making it a third capped column would leave
+    # the bilinear multiplying two near-duplicates.
+    engine_after = float(sum(float(ctx.own_pips[c]) + float(pips[c]) for c in _ENGINE_COLS))
+
+    # V4-D1's OWS conditionality: a RAW BILINEAR, with BOTH main effects
+    # present in the design above. No clip gate and no fitted sigmoid — the
+    # ratified family is linear in parameters, and the council measured the
+    # clip-gate version to be example-constant at 55-63% of the very decisions
+    # its story is about (i.e. invisible to the softmax on most of them).
+    interaction = builders * engine_after
+
+    grant_wb = 1.0 if (produces[_BUILDER_COLS[0]] and produces[_BUILDER_COLS[1]]) else 0.0
+
+    # ``grant_hardness``, orthogonalized: the PARTIAL-coverage remainder only.
+    # Resources this seat already has SOME of but not enough of; a resource at
+    # zero is ``n_new_resources``' business and a resource at the cap is nobody's.
+    # Restricting to the strictly-between case is what keeps this from being a
+    # third reading of coverage.
+    hardness = 0.0
+    for c in range(len(RESOURCES_CW)):
+        prior = float(ctx.own_pips[c])
+        if 0.0 < prior < COVERAGE_CAP and produces[c]:
+            hardness += COVERAGE_CAP - prior
+
+    return np.asarray(
+        [
+            builders,
+            engine_new,
+            engine_after,
+            interaction,
+            adjacent_to_own_prior(ctx, vertex),
+            grant_wb,
+            hardness,
+        ],
+        dtype=np.float64,
+    )
+
+
+def settlement_features_v4(ctx: SetupContext, vertex: int) -> np.ndarray:
+    """The ``(23,)`` L2 row: v3's sixteen columns then V4's seven."""
+    return np.concatenate([settlement_features(ctx, vertex), v4_extra_features(ctx, vertex)])
+
+
+def all_settlement_features_v4(ctx: SetupContext) -> np.ndarray:
+    """``(54, 23)``; rows for ILLEGAL vertices are all-zero, exactly as in
+    :func:`all_settlement_features`, and must never be read."""
+    out = np.zeros((N_VERTICES, N_V4_SETTLEMENT_FEATURES), dtype=np.float64)
+    for v in np.flatnonzero(ctx.legal_settlements):
+        out[v] = settlement_features_v4(ctx, int(v))
+    return out
+
+
+SETTLEMENT_DESIGN_V3: str = "v3"
+SETTLEMENT_DESIGN_V4: str = "v4"
+SETTLEMENT_DESIGNS: dict[str, tuple[tuple[str, ...], Any]] = {
+    SETTLEMENT_DESIGN_V3: (SETTLEMENT_FEATURE_NAMES, all_settlement_features),
+    SETTLEMENT_DESIGN_V4: (V4_SETTLEMENT_FEATURE_NAMES, all_settlement_features_v4),
+}
+"""``design name -> (column names, block builder)``.
+
+The DEFAULT everywhere stays ``v3``, so nothing that exists today changes
+meaning: the shipped v1 artifact keeps loading, ``settlement_grades`` keeps
+producing a 16-column block, and AC3's pilot reconstruction keeps working. L2
+is reached only by asking for it."""

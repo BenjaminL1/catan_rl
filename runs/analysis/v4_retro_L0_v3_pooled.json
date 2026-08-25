@@ -1,0 +1,505 @@
+{
+  "alpha": 0.05,
+  "anchoring_control": {
+    "arms_divergent": false,
+    "divergence_status": "not_divergent",
+    "fraction_no_reveal": 0.44086021505376344,
+    "gate_subset": "all_fresh_picks",
+    "n_no_reveal": 123,
+    "required_fraction": 0.2,
+    "satisfied": true
+  },
+  "arms": {
+    "no_reveal": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": -0.06330511356205887,
+        "ci_upper": 0.12834576396856295,
+        "delta": 0.032520325203252036,
+        "n": 123,
+        "rate_a": 0.3983739837398374,
+        "rate_b": 0.36585365853658536
+      },
+      "label": "no_reveal",
+      "n": 123,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 9.223950819000773,
+        "ci_upper": 17.47916640151731,
+        "delta": 13.351558610259042,
+        "n": 123,
+        "rate_a": -1.8359693756638618,
+        "rate_b": -15.187527985922904
+      }
+    },
+    "reveal": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": -0.000195156136480773,
+        "ci_upper": 0.16686182280314743,
+        "delta": 0.08333333333333333,
+        "n": 156,
+        "rate_a": 0.391025641025641,
+        "rate_b": 0.3076923076923077
+      },
+      "label": "reveal",
+      "n": 156,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 11.606562989982796,
+        "ci_upper": 17.896581863764723,
+        "delta": 14.751572426873759,
+        "n": 156,
+        "rate_a": -1.9890716357931546,
+        "rate_b": -16.740644062666917
+      }
+    }
+  },
+  "by_position": {
+    "1": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": -0.14949406897996995,
+        "ci_upper": 0.12092264040854137,
+        "delta": -0.014285714285714285,
+        "n": 70,
+        "rate_a": 0.44285714285714284,
+        "rate_b": 0.45714285714285713
+      },
+      "label": "position_1",
+      "n": 70,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 3.555327121622198,
+        "ci_upper": 7.95251182918498,
+        "delta": 5.753919475403589,
+        "n": 70,
+        "rate_a": -1.6284755354307228,
+        "rate_b": -7.382395010834314
+      }
+    },
+    "2": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": -0.07298069822284248,
+        "ci_upper": 0.1586949839371282,
+        "delta": 0.04285714285714286,
+        "n": 70,
+        "rate_a": 0.2714285714285714,
+        "rate_b": 0.22857142857142856
+      },
+      "label": "position_2",
+      "n": 70,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 14.215189907116834,
+        "ci_upper": 28.30656577440357,
+        "delta": 21.2608778407602,
+        "n": 70,
+        "rate_a": -2.5795979934301343,
+        "rate_b": -23.84047583419034
+      }
+    },
+    "3": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": 0.002946268293534088,
+        "ci_upper": 0.25419658884932306,
+        "delta": 0.12857142857142856,
+        "n": 70,
+        "rate_a": 0.42857142857142855,
+        "rate_b": 0.3
+      },
+      "label": "position_3",
+      "n": 70,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 8.053088140141035,
+        "ci_upper": 15.415984188570263,
+        "delta": 11.73453616435565,
+        "n": 70,
+        "rate_a": -1.7254783627555372,
+        "rate_b": -13.46001452711119
+      }
+    },
+    "4": {
+      "agreement": {
+        "alpha": 0.05,
+        "ci_lower": -0.039326271263607604,
+        "ci_upper": 0.21323931474186847,
+        "delta": 0.08695652173913043,
+        "n": 69,
+        "rate_a": 0.43478260869565216,
+        "rate_b": 0.34782608695652173
+      },
+      "label": "position_4",
+      "n": 69,
+      "paired": {
+        "alpha": 0.05,
+        "ci_lower": 12.596966113739022,
+        "ci_upper": 23.085169075182947,
+        "delta": 17.841067594460984,
+        "n": 69,
+        "rate_a": -1.750301101119414,
+        "rate_b": -19.5913686955804
+      }
+    }
+  },
+  "calibration": {
+    "clear": {
+      "mean_top1_margin": 0.22777168966471212,
+      "median_top1_margin": 0.15556573432491438,
+      "n": 58
+    },
+    "close": {
+      "mean_top1_margin": 0.2172264713031972,
+      "median_top1_margin": 0.17085483668967605,
+      "n": 221
+    },
+    "note": "top-1 minus top-2 PROBABILITY under the scorer's masked softmax. High margin on 'close' picks or low margin on 'clear' picks maps a missing feature; it is a diagnostic, never part of the verdict."
+  },
+  "candidate": {
+    "ladder_rung": 0,
+    "n_parameters": 16,
+    "name": "L0_v3_pooled"
+  },
+  "clarity": {
+    "clear": {
+      "bar": 0.7,
+      "bar_read_on": "point_estimate_and_wilson_lower_bound",
+      "baseline": {
+        "ci_lower": 0.2962802636558508,
+        "ci_upper": 0.5420159183926219,
+        "n": 58,
+        "n_hits": 24,
+        "rate": 0.41379310344827586
+      },
+      "ci_floor": 0.5,
+      "metric": "scorer_top1_equals_owner",
+      "min_picks": 10,
+      "satisfied": false,
+      "scorer": {
+        "ci_lower": 0.32749854038885545,
+        "ci_upper": 0.5754791688402282,
+        "n": 58,
+        "n_hits": 26,
+        "rate": 0.4482758620689655
+      },
+      "status": "below_bar"
+    },
+    "close": {
+      "baseline": {
+        "ci_lower": 0.5314952555949197,
+        "ci_upper": 0.6597506126019546,
+        "n": 221,
+        "n_hits": 132,
+        "rate": 0.5972850678733032
+      },
+      "metric": "owner_pick_in_scorer_top3",
+      "scorer": {
+        "ci_lower": 0.6239187011820866,
+        "ci_upper": 0.7452303002211824,
+        "n": 221,
+        "n_hits": 152,
+        "rate": 0.6877828054298643
+      }
+    }
+  },
+  "clarity_by_position": {
+    "1": {
+      "clear": {
+        "baseline": {
+          "ci_lower": 0.33716415626852947,
+          "ci_upper": 0.7544048188558738,
+          "n": 18,
+          "n_hits": 10,
+          "rate": 0.5555555555555556
+        },
+        "scorer": {
+          "ci_lower": 0.4374946727848533,
+          "ci_upper": 0.8372122525883564,
+          "n": 18,
+          "n_hits": 12,
+          "rate": 0.6666666666666666
+        }
+      },
+      "close": {
+        "baseline": {
+          "ci_lower": 0.5772721195201042,
+          "ci_upper": 0.816700395922254,
+          "n": 52,
+          "n_hits": 37,
+          "rate": 0.7115384615384616
+        },
+        "scorer": {
+          "ci_lower": 0.5974778015501307,
+          "ci_upper": 0.8323103971142598,
+          "n": 52,
+          "n_hits": 38,
+          "rate": 0.7307692307692307
+        }
+      }
+    },
+    "2": {
+      "clear": {
+        "baseline": {
+          "ci_lower": 0.0,
+          "ci_upper": 0.4898908368575371,
+          "n": 4,
+          "n_hits": 0,
+          "rate": 0.0
+        },
+        "scorer": {
+          "ci_lower": 0.04558726075713143,
+          "ci_upper": 0.6993581576716372,
+          "n": 4,
+          "n_hits": 1,
+          "rate": 0.25
+        }
+      },
+      "close": {
+        "baseline": {
+          "ci_lower": 0.3827368801611623,
+          "ci_upper": 0.6172631198388376,
+          "n": 66,
+          "n_hits": 33,
+          "rate": 0.5
+        },
+        "scorer": {
+          "ci_lower": 0.3827368801611623,
+          "ci_upper": 0.6172631198388376,
+          "n": 66,
+          "n_hits": 33,
+          "rate": 0.5
+        }
+      }
+    },
+    "3": {
+      "clear": {
+        "baseline": {
+          "ci_lower": 0.1730972038696605,
+          "ci_upper": 0.5869963653218897,
+          "n": 17,
+          "n_hits": 6,
+          "rate": 0.35294117647058826
+        },
+        "scorer": {
+          "ci_lower": 0.13279989601707062,
+          "ci_upper": 0.5313311008510997,
+          "n": 17,
+          "n_hits": 5,
+          "rate": 0.29411764705882354
+        }
+      },
+      "close": {
+        "baseline": {
+          "ci_lower": 0.5451852013795393,
+          "ci_upper": 0.7890778592830114,
+          "n": 53,
+          "n_hits": 36,
+          "rate": 0.6792452830188679
+        },
+        "scorer": {
+          "ci_lower": 0.6447372973723043,
+          "ci_upper": 0.865453689954747,
+          "n": 53,
+          "n_hits": 41,
+          "rate": 0.7735849056603774
+        }
+      }
+    },
+    "4": {
+      "clear": {
+        "baseline": {
+          "ci_lower": 0.23141891270569132,
+          "ci_upper": 0.6372409648119168,
+          "n": 19,
+          "n_hits": 8,
+          "rate": 0.42105263157894735
+        },
+        "scorer": {
+          "ci_lower": 0.23141891270569132,
+          "ci_upper": 0.6372409648119168,
+          "n": 19,
+          "n_hits": 8,
+          "rate": 0.42105263157894735
+        }
+      },
+      "close": {
+        "baseline": {
+          "ci_lower": 0.3851174487983814,
+          "ci_upper": 0.6520286472320108,
+          "n": 50,
+          "n_hits": 26,
+          "rate": 0.52
+        },
+        "scorer": {
+          "ci_lower": 0.6696289405609657,
+          "ci_upper": 0.8875624998949185,
+          "n": 50,
+          "n_hits": 40,
+          "rate": 0.8
+        }
+      }
+    }
+  },
+  "clear_top1_bar_status": "below_bar",
+  "enough_picks": true,
+  "exam": {
+    "candidate_version": "L0_v3_pooled",
+    "clauses_met": false,
+    "d6_amendment": "relational_weights are keyed by the CANDIDATE artifact version, not by the label-time stamp. D6's rule exists to stop a pick being graded by a scorer fitted ON it; a candidate fit on the pre-exam rows alone was not.",
+    "gate_eligible": false,
+    "measured_optimism": {
+      "clear_top1_pp": 0.035,
+      "nll_nats": 0.0633
+    },
+    "mode": "retrospective",
+    "note": "TIER 1 \u2014 RETROSPECTIVE. These picks are the corpus the v4 features were mined from and the ladder was designed against. Measured optimism of the FIT channel alone, with zero new features: +0.0633 nats (+3.5 pp clear top-1). passes is forced false and no number here may be cited as an exam result. Its ONE power is to KILL a candidate and to SELECT the single primary \u2014 the two uses contamination cannot corrupt, since leakage biases toward passing.",
+    "settlement_design": "v3"
+  },
+  "fit": {
+    "settlement_cv_nll": 1.971642531647044,
+    "settlement_design": [
+      "pips_wood",
+      "pips_brick",
+      "pips_wheat",
+      "pips_ore",
+      "pips_sheep",
+      "n_distinct_resources",
+      "n_new_resources",
+      "n_adjacent_hexes",
+      "n_hexes_x_second",
+      "port_any",
+      "port_2to1_matched",
+      "port_3to1",
+      "expansion_value",
+      "opponent_new_resources",
+      "opponent_best_margin",
+      "scarcity_starve"
+    ],
+    "settlement_design_name": "v3",
+    "temperature": 1.0,
+    "temperature_fit": {
+      "boundary": false,
+      "grid": [
+        {
+          "nll": 2.422622582815093,
+          "temperature": 0.5
+        },
+        {
+          "nll": 2.0900202751329617,
+          "temperature": 0.7
+        },
+        {
+          "nll": 1.9995327179619153,
+          "temperature": 0.85
+        },
+        {
+          "nll": 1.971642531647045,
+          "temperature": 1.0
+        },
+        {
+          "nll": 1.9845996719597039,
+          "temperature": 1.2
+        },
+        {
+          "nll": 2.0525569807729163,
+          "temperature": 1.5
+        },
+        {
+          "nll": 2.202738401658907,
+          "temperature": 2.0
+        }
+      ],
+      "n_examples": 272,
+      "nll": 1.971642531647045,
+      "protocol": "grouped_cv_out_of_fold_on_game_seed",
+      "temperature": 1.0
+    }
+  },
+  "gate_eligible": false,
+  "gate_subset": "all_fresh_picks",
+  "kill_bar": {
+    "bar": 300,
+    "basis": "blind_forward_picks",
+    "cumulative_fresh_picks": 279,
+    "dead": false,
+    "delta_gt_0": true,
+    "metric": "picks_2_4_paired_log_probability",
+    "n_all_fresh_picks": 279,
+    "n_picks_2_4": 209,
+    "reached": false,
+    "subset": "all_fresh_picks"
+  },
+  "min_fresh_picks": 1,
+  "n_fresh_picks": 279,
+  "n_gate_picks": 279,
+  "overall": {
+    "agreement": {
+      "alpha": 0.05,
+      "ci_lower": -0.0020000628695715436,
+      "ci_upper": 0.12386386215272566,
+      "delta": 0.06093189964157706,
+      "n": 279,
+      "rate_a": 0.3942652329749104,
+      "rate_b": 0.3333333333333333
+    },
+    "label": "overall",
+    "n": 279,
+    "paired": {
+      "alpha": 0.05,
+      "ci_lower": 11.607224920162757,
+      "ci_upper": 16.661499149042754,
+      "delta": 14.134362034602756,
+      "n": 279,
+      "rate_a": -1.9215749404673377,
+      "rate_b": -16.055936975070093
+    }
+  },
+  "pass_clauses": {
+    "anchoring_control": true,
+    "clear_top1_bar": false,
+    "enough_picks": true,
+    "overall_log_prob_ci_lower_gt_0": true
+  },
+  "passes": false,
+  "picks_2_4": {
+    "agreement": {
+      "alpha": 0.05,
+      "ci_lower": 0.015496820619942828,
+      "ci_upper": 0.15675198320780837,
+      "delta": 0.0861244019138756,
+      "n": 209,
+      "rate_a": 0.37799043062200954,
+      "rate_b": 0.291866028708134
+    },
+    "label": "picks_2_4",
+    "n": 209,
+    "paired": {
+      "alpha": 0.05,
+      "ci_lower": 13.735347190660953,
+      "ci_upper": 20.147070458869365,
+      "delta": 16.94120882476516,
+      "n": 209,
+      "rate_a": -2.0197422053121366,
+      "rate_b": -18.960951030077293
+    }
+  },
+  "primary_metric": "paired_mean_log_probability_of_owner_pick",
+  "relational_weights": {
+    "L0_v3_pooled": {
+      "opponent_best_margin": 0.32437356613269586,
+      "opponent_new_resources": -0.14391743485728248,
+      "scarcity_starve": 0.3523723187652309
+    }
+  },
+  "relational_weights_note": "Untempered weights as fitted; the graded head is these divided by the fitted temperature 1.0.",
+  "scorer_wilson": {
+    "ci_lower": 0.3387307828833087,
+    "ci_upper": 0.4526717920973603,
+    "n": 279,
+    "n_agree": 110,
+    "rate": 0.3942652329749104
+  }
+}

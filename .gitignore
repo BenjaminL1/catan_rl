@@ -32,6 +32,13 @@ env/
 # Training artifacts — large, generated, not committed
 checkpoints/
 runs/
+# EXCEPTION, force-added (spec setup-scorer-v4-and-deciding-exam, V4-D3):
+# ``runs/analysis/d4_exam_v1.json``, the ``v4_retro_*`` / ``v4_family_decision``
+# screens and ``v4_lambda_dev_sensitivity.json`` are the ONLY tracked files
+# under runs/. The v3-graded exam JSON is
+# committed BEFORE any feature-version bump — otherwise the 44.8% clear-bar
+# result stops being reproducible at HEAD — and the Tier 1 screens are the
+# record the primary candidate was selected from. Add with ``git add -f``.
 logs/
 
 # Old SB3 / zip model artifacts

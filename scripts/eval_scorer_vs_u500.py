@@ -25,6 +25,15 @@ untouched rather than generalised.
 scorer version that was LIVE WHEN IT WAS LABELED (D6); a pick whose stamp has no
 matching artifact makes the run fail rather than borrow another scorer.
 
+``--exam-mode blind_forward`` is the V4-D3 DECIDING exam: ONE candidate
+artifact — the frozen primary, fitted without these picks — grades every pick,
+and ``relational_weights`` is keyed by that artifact's version. It is the mode
+that makes a frozen primary examinable, and it accepts EITHER artifact kind, so
+a per-position pooled primary (ladder rungs 1-2) is gradeable by the same CLI
+as a static one. ``--exam-mode retrospective`` grades identically and then
+refuses to pass; because it CANNOT pass, the exit code is 0 whenever the report
+is not gate-eligible.
+
 PASS is exactly FOUR clauses, and no others:
 
 1. ``>=150`` fresh picks;
@@ -53,12 +62,20 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 from catan_rl.labeling.store import load_scenarios
-from catan_rl.setup_phase.gate import evaluate_gate, session_metadata
-from catan_rl.setup_phase.scorer import load_weights
+from catan_rl.setup_phase.corpus import fresh_exam_picks
+from catan_rl.setup_phase.gate import (
+    EXAM_MODE_BLIND_FORWARD,
+    EXAM_MODE_STAMP,
+    EXAM_MODES,
+    evaluate_gate,
+    session_metadata,
+)
+from catan_rl.setup_phase.pooled_fit import load_artifact
 
 
 def main() -> int:
@@ -81,6 +98,19 @@ def main() -> int:
         metavar="VERSION=PATH",
         help="A fitted scorer artifact and the version stamp it answers to.",
     )
+    parser.add_argument(
+        "--exam-mode",
+        choices=EXAM_MODES,
+        default=EXAM_MODE_STAMP,
+        help=(
+            "How picks are graded. 'stamp' (default) grades each pick with the "
+            "scorer version live when it was labeled (D6). 'blind_forward' "
+            "grades EVERY pick with ONE candidate artifact fitted WITHOUT them "
+            "- the V4-D3 deciding exam's mode, and the only way to grade a "
+            "frozen primary. 'retrospective' grades identically and then "
+            "refuses to pass."
+        ),
+    )
     parser.add_argument("--alpha", type=float, default=0.05)
     parser.add_argument("--min-fresh-picks", type=int, default=150)
     parser.add_argument("--out", type=Path, default=None)
@@ -88,28 +118,78 @@ def main() -> int:
 
     if not args.scorer:
         parser.error("at least one --scorer VERSION=PATH is required")
-    scorers = {}
+    specs: list[tuple[str, Path]] = []
     for spec in args.scorer:
         if "=" not in spec:
             parser.error(f"--scorer must be VERSION=PATH, got {spec!r}")
         version, path = spec.split("=", 1)
-        scorers[version] = load_weights(Path(path))
+        specs.append((version, Path(path)))
 
     rows = load_scenarios(args.labels)
+    meta = session_metadata(args.labels.parent)
+    extra: dict[str, Any] = {}
+    if args.exam_mode == EXAM_MODE_STAMP:
+        # Every pick graded by the version live at label time; a stamp with no
+        # matching artifact is an error inside the gate, not a fallback.
+        loaded = {v: load_artifact(p) for v, p in specs}
+        pooled = sorted(v for v, a in loaded.items() if a.is_pooled)
+        if pooled:
+            # A pooled head has no single weight vector to hand the stamp path,
+            # and stamp mode is the historical D6 grading of ALREADY-labeled
+            # picks - none of which were labeled against a pooled artifact.
+            parser.error(
+                f"--scorer {pooled} name per-position POOLED artifacts, which "
+                f"stamp mode cannot grade. Grade a frozen primary with "
+                f"--exam-mode {EXAM_MODE_BLIND_FORWARD}."
+            )
+        extra = {
+            "scorers_by_version": {v: a.static for v, a in loaded.items() if a.static is not None}
+        }
+    else:
+        # ONE candidate over ALL the picks (V4-D3). Two candidates here would
+        # be two shots at the same alpha, which the spec forbids by name.
+        if len(specs) != 1:
+            parser.error(
+                f"--exam-mode {args.exam_mode} grades exactly ONE candidate "
+                f"artifact over every pick; got {len(specs)}. V4-D3 spends the "
+                f"deciding exam on the single selected primary at full alpha."
+            )
+        version, path = specs[0]
+        artifact = load_artifact(path)
+        picks = fresh_exam_picks(rows, meta)
+        weights, note = artifact.published_weights()
+        extra = {
+            "scorers_by_version": {},
+            "candidate_version": version,
+            # Grades are handed in rather than the artifact: the candidate may
+            # be a pooled head, which scores through its own per-position path.
+            "candidate_grades": artifact.pick_grades(picks),
+            "candidate_weights": weights or None,
+            "candidate_weights_note": note,
+            "settlement_design": artifact.settlement_design_name(),
+        }
+
     report = evaluate_gate(
         rows,
-        scorers_by_version=scorers,
         baseline_ckpt=args.baseline,
-        session_meta=session_metadata(args.labels.parent),
+        session_meta=meta,
         alpha=args.alpha,
         min_fresh_picks=args.min_fresh_picks,
         device="cpu",
+        exam_mode=args.exam_mode,
+        **extra,
     )
     text = json.dumps(report, indent=2, sort_keys=True)
     print(text)
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text + "\n")
+    # A report that CANNOT pass is not a failing exam. ``retrospective`` forces
+    # ``passes`` false by construction (V4-D3), so keying the exit code on it
+    # would report every screen as a NO-GO; the run succeeded and produced the
+    # ranking it exists to produce.
+    if not report["gate_eligible"]:
+        return 0
     return 0 if report["passes"] else 1
 
 

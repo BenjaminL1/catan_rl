@@ -218,7 +218,15 @@ trading API must state how it preserves the 1v1 ruleset, or be rejected.
   is **vehicle-neutral** (D7): board in, vertex/edge scores out, no checkpoint
   and no `bc`/`gui`/trainer import — so it feeds either the synthetic-corpus
   fine-tune or setup-node search priors, an owner decision AFTER the gate.
-  `FEATURE_VERSION` is **v2** and a v1 artifact REFUSES to load: v1's
+  `FEATURE_VERSION` is the **BASE-DESIGN tag** (currently **v3**) and each
+  artifact additionally names its own `settlement_design` — the version axis
+  ratified by Amendment A1.2 (2026-08-25) of the v4 spec, under which the v4
+  columns ship as a SECOND NAMED DESIGN (`v4`) under the same
+  `feature_version`, and BOTH frozen artifacts
+  (`data/setup_phase/scorer_weights_v1.json`, static; `scorer_weights_v2.json`,
+  the partially-pooled v4 primary) stay loadable at HEAD indefinitely. Loading
+  validates the design, not just the version. The features **v1 → v2** bump was
+  a real refusal: v1's
   `opponent_best_margin` was `base_value[v]` minus a board-constant, i.e.
   exactly a linear combination of the five pips columns plus an intercept (an
   unidentifiable column that could express no denial at all), and v1's
@@ -234,6 +242,22 @@ trading API must state how it preserves the 1v1 ruleset, or be rejected.
   `make ac3-continuity CATAN_LABELS_DIR=<checkout>` and its latest numbers are
   recorded in `tests/unit/setup_phase/test_regression_continuity.py`'s module
   docstring.
+  Setup-scorer **v4 ladder** CLIs (spec `setup-scorer-v4-and-deciding-exam`,
+  ratified + Amendment A1): `scripts/run_v4_retrospective_screens.py` (fits
+  every ladder rung — L0 static/v3, L1 per-position pooled, L2 v4 features, L3
+  draft search — on the PRE-EXAM rows, grades them all in
+  `exam_mode="retrospective"` where nothing can pass, and writes
+  `runs/analysis/v4_retro_*.json` + `v4_family_decision.json`;
+  `--reuse-existing` keeps the ~47-minute L3 pass, `--lambda-dev-sensitivity`
+  writes the opt-in boundary report) and `scripts/freeze_v4_primary.py`
+  (refits the SELECTED primary on the pre-exam corpus and writes the
+  version-stamped artifact whose sha the deciding exam is read against).
+  `fit_setup_scorer.py --corpus {all,pre-exam}` chooses the fit rows
+  (`pre-exam` drops the fresh D4 picks, which is what V4-D2 binds ladder
+  candidates to); `eval_scorer_vs_u500.py --exam-mode {stamp,blind_forward,
+  retrospective}` chooses the grader — `blind_forward` is the DECIDING exam
+  (one frozen artifact grades every pick), `retrospective` grades identically
+  and then refuses to pass.
 - `configs/` — `ppo_default.yaml`, `bc.yaml`. `docs/plans/v2/` — current roadmap.
 
 ## Action space (6 autoregressive heads)

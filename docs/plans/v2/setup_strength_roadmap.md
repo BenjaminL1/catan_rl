@@ -236,6 +236,429 @@ and summing over agent seats makes each arm 0.5 by symmetry and ΔWR identically
 zero, which the spec's "ΔWR ≈ 0 is AMBIGUOUS" reading would have laundered as
 evidence.
 
+### A.1c — Candidate ladder + two-tier exam (spec `setup-scorer-v4-and-deciding-exam`, 2026-08)
+
+**AS BUILT — Tier 1 machinery and screens only.** The D4 exam FAILED on the
+clear bar alone (26/58 = 44.8% against point >= 0.70 AND Wilson LB >= 0.50; the
+other three clauses passed). This slice builds the ladder that answers it and
+the exam plumbing that will certify the answer. It does NOT run the deciding
+exam, re-run the win-rate probe, or generate anything — all three are out of
+scope by the spec's own non-goals.
+
+| File | Role |
+|---|---|
+| `src/catan_rl/setup_phase/corpus.py` | the pre-exam / fresh-exam partition of the label store (V4-D2); the row-classification predicates the fit side and the gate side BOTH read |
+| `src/catan_rl/setup_phase/identifiability.py` | V4-D2's four-check suite: exact collinearity (<1e-9), near-exact residual (>= 0.10), effective-example floor (>= 0.25), and VIF as a PUBLISHED measurement |
+| `src/catan_rl/setup_phase/pooled_fit.py` | **L1** — shared weights + per-position deviations under a heavier penalty; lambda_dev and the root temperature both by grouped CV on `game_seed` |
+| `src/catan_rl/setup_phase/fit.py` | `fit_temperature` / `out_of_fold_settlement_scores` / `out_of_fold_draft_search_scores` / `tempered` / `oof_protocol_for_seeds` — V4-D1's TEMPERATURE PARITY, shared by every rung |
+| `src/catan_rl/setup_phase/scorer_features.py` | **L2** — `V4_EXTRA_FEATURE_NAMES` (7 columns) and the `v4` design, as a SECOND named design (`SETTLEMENT_DESIGNS`), not a `FEATURE_VERSION` bump |
+| `src/catan_rl/setup_phase/draft_search.py` | **L3** — deterministic beam lookahead, POV-neutral pinned-yield leaf, `copy.deepcopy` cloning |
+| `src/catan_rl/setup_phase/selection.py` | V4-D3 Tier 1: rank the screens, name ONE primary, write the family decision record |
+| `scripts/run_v4_retrospective_screens.py` | fits every rung on the pre-exam rows and grades all of them retrospectively (`--reuse-existing` skips the ~47-minute L3 pass — a pre-exam pass to fit its temperature plus the grading pass) |
+| `scripts/freeze_v4_primary.py` | refits the selected primary on the pre-exam corpus and writes the version-stamped artifact whose sha Tier 2 is read against — for ANY rung: 1-2 freeze a pooled head at `v2`, 0 and 3 freeze a static one (3's is its beam prior, stamped `v2d` with the search configuration in provenance, its root temperature NOT folded into the weights, and static grading of it REFUSED at the gate boundary) |
+
+**Three grading modes** (`gate.evaluate_gate(exam_mode=...)`):
+
+| Mode | Grader | `gate_eligible` | `kill_bar.basis` |
+|---|---|---|---|
+| `stamp` (DEFAULT) | the scorer version live at label time (D6) | true | `label_time_stamped_picks` |
+| `blind_forward` | ONE candidate artifact, fitted WITHOUT these picks | true | `blind_forward_picks` |
+| `retrospective` | the same, and `passes` is FORCED false | **false** | `blind_forward_picks` |
+
+`stamp` is the default everywhere, so no pre-V4 caller changes meaning. The D6
+amendment `blind_forward` records: `relational_weights` is keyed by the
+CANDIDATE artifact's version rather than by the label-time stamp, because in
+those modes there is exactly one grader and a label-time key would name a
+scorer that graded nothing. The whitelist is extended to the seven L2 columns.
+
+`retrospective` is Tier 1 — **KILL-ONLY and SELECTION**. Leakage biases toward
+passing, so a kill is trustworthy and a RANKING under common leakage survives
+it; the LEVEL does not. Every report prints the measured optimism of the fit
+channel alone (+0.0633 nats / +3.5 pp clear top-1, zero new features) and
+`passes` is false structurally, not incidentally — the test that pins this
+feeds in an input that PASSES in `stamp` mode.
+
+**Temperature parity (V4-D1).** "EVERY candidate on the ladder gets the same
+fitted-temperature treatment (parity)" is load-bearing, not tidiness: the
+selection metric is a paired mean log-probability under a softmax over each
+candidate's RAW scores, which is not invariant to scale, and L3's scores are
+Charlesworth pinned-yield differences while L1/L2's are standardised logits.
+An earlier cut fitted a temperature for L1 and L2 only and left L0 and L3 at
+the unfitted 1.0 — a ladder where only some rungs are calibrated compares
+tuning against architecture, which is the one thing this ladder exists not to
+do, and the roadmap then used the L3 ranking to dismiss L3. All four rungs now
+carry a fitted temperature and every screen records it with its PROTOCOL.
+
+The protocols are not literally identical, and the table says which is which:
+L1/L2 select `T` JOINTLY with `lambda_dev` on the pooled grouped CV, while L0
+and L3 — neither of which has a `lambda_dev` — fit `T` on OUT-OF-FOLD scores
+and apply it at grade time to a full-corpus head. Same `game_seed` grouping,
+same `TEMPERATURE_GRID`, same `k = 5` throughout.
+
+| Rung | Protocol | Why that one |
+|---|---|---|
+| L0 | grouped-CV OUT-OF-FOLD on `game_seed` | the head is fitted, so its own training scores would pick a temperature that flatters it |
+| L1, L2 | grouped CV on `game_seed`, jointly with `lambda_dev` | one grid over `(lambda_dev, T)`, held-out NLL the criterion |
+| L3 | grouped-CV OUT-OF-FOLD on `game_seed` | same protocol as L0, for the same reason: the beam PRIOR is a fitted head, so roots produced under a prior that saw the row pick a temperature that flatters it. L1/L2's variant (joint with `lambda_dev`) does not apply — L3 has no `lambda_dev` |
+
+No rung's temperature ever sees a fresh exam pick.
+
+The recorded protocol token is **derived, never asserted**: L0 and L3 both
+stamp `fit.oof_protocol_for_seeds(...)`, which runs the same
+`folds_by_game_seed` arithmetic the out-of-fold helpers use and returns
+`in_sample_fallback_fewer_than_two_game_seeds` on a corpus too small to hold
+a board out — the case where those helpers silently degrade to an in-sample
+head. A hardcoded out-of-fold literal would then assert exactly the false
+protocol claim Amendment A1.1 voided the first L3 kill verdict over. On the
+272-row pre-exam corpus both rungs stamp
+`grouped_cv_out_of_fold_on_game_seed`.
+
+**`divergence_status`** replaces the bare boolean's role in the anchoring
+control: `untestable_single_arm` whenever only one D3 arm is present, so a
+single-arm set can never read as a vacuous `arms_divergent: false`.
+The `arms_divergent` KEY is kept alongside it for continuity with the pre-V4
+reports; on a single-arm set its value is `null`, never `false`.
+
+**Per-position clarity breakdown** ships as `report["clarity_by_position"]` —
+a separate key from `report["clarity"]`, on purpose: the bar is still read on
+the POOLED subset exactly as pre-registered, and four per-position bars would
+be four chances to fail a gate registered with one.
+
+**The pos-3/4 degeneracy is resolved by measurement, not assertion.**
+`n_hexes_x_second` is identically zero at positions 1-2 and byte-identical to
+`n_adjacent_hexes` at positions 3-4 (`max|diff| == 0.0`), because
+`is_second_settlement` is `len(own) >= 1` and the snake order is `(0,1,1,0)`.
+It carries zero independent information at EVERY position under any
+per-position parameterisation, so L1 DROPS it and records the drop in the fit
+metrics. `tests/unit/setup_phase/test_identifiability.py` pins both facts.
+
+**Tier 1 screens — MEASURED (2026-08-24; L3 re-measured 2026-08-25 under
+Amendment A1.1's out-of-fold temperature, family decision unchanged).** Fit corpus: 272 effective pre-exam
+rows (615 store rows -> pre-exam, deduplicated `first-labeled`); graded on the
+279 fresh D4 exam picks in `retrospective` mode against `ptr_v1_u500`, whose
+grades were computed ONCE and injected into all four screens.
+
+| Candidate | rung | fitted `T` | paired log-prob delta vs u500 | vs CONTROL | `clear` top-1 | grouped-CV NLL |
+|---|---|---|---|---|---|---|
+| `L0_v3_pooled` (control) | 0 | 1.0 | +14.134 | — | 26/58 = **44.8%** | 1.972 |
+| `L1_per_position_v3` | 1 | 1.0 | +14.222 | +0.088 | 29/58 = 50.0% | 1.871 |
+| **`L2_v4_features`** | 2 | 1.2 | **+14.349** | **+0.215** | **38/58 = 65.5%** | **1.666** |
+| `L3_draft_search` | 3 | 1.2 (out-of-fold) | +13.594 | **-0.540** | 15/58 = 25.9% | n/a (not a fitted head) |
+
+Read these as a RANKING and nothing else — every report is
+`gate_eligible: false`, `passes: false`, and the fit channel's measured optimism
+(+0.0633 nats / +3.5 pp clear) is printed in each report body.
+
+Three things the screens actually establish:
+
+* **The control reproduces the banked exam number exactly.** `L0` refit on the
+  pre-exam corpus scores 26/58 = 44.8% on the clear bar, which is the D4 result
+  to the pick. The screening pipeline is therefore reading the same quantity the
+  failed exam read, and the ladder's movement is not a change of measurement.
+* **The ladder moves, cheapest-first, on the selection headline.** Grouped-CV
+  NLL falls monotonically 1.972 -> 1.871 -> 1.668, and the clear-pick rate rises
+  44.8% -> 50.0% -> 65.5%. `L2` is the primary.
+* **`L3` is the worst rung on this data**, and by a wide margin on the clear
+  subset (15/58 = 25.9%). The comparison is a fair one *as of the A1.1 refit*:
+  L3 carries a GROUPED-CV OUT-OF-FOLD temperature — every one of the 272
+  pre-exam roots searched under a beam prior refit without its own `game_seed`
+  fold — which selects **T = 1.2**, interior to the grid, at a held-out NLL of
+  **2.4153** against **2.4687** at the unfitted 1.0, i.e. the calibration is
+  worth **0.0534 nats** out of fold. The deficit is therefore architecture and
+  not calibration.
+
+  Be plain about the history, because Amendment A1.1 requires it: the FIRST cut
+  fitted this temperature **in sample** — the beam prior was L0's head fit on
+  all 272 rows and the NLL was minimised on roots produced from those same rows
+  — and an earlier version of this roadmap asserted a "CV-fitted temperature
+  ... worth +0.069 nats" that did not exist. A1.1 VOIDED the L3 kill verdict
+  until the refit, and the verdict below is restated from the refit's numbers
+  alone. What the refit changed: nothing material. `T` still lands on 1.2, the
+  paired delta is **+13.5943** (was +13.594), the clear rate is 15/58, and the
+  deficit against the control is **-0.540 nats**. The kill stands, now on an
+  honest protocol. It is not
+  killed by V4-D4's rule — the kill metric is u500-relative and its paired delta
+  is still strongly positive — but it **LOSES TO THE CONTROL** by 0.540 nats,
+  which the family decision now records as `beats_control: false` and
+  `rungs_worse_than_control: ["L3_draft_search"]`. A rung that cannot beat the
+  shipped design on data that favours it has nothing to certify, and it does
+  not earn its ~50-minute pass (measured; see **L3 measured cost** below). Worth naming honestly: the beam prior is `L0`'s
+  static head and the leaf is the pinned Charlesworth yield, so `L3` is largely
+  re-deriving a pip-count ordering with lookahead attached, and the owner's
+  clear picks are exactly where that ordering was already known to disagree
+  with them.
+
+**The kill rule reads V4-D4's metric, not the selection metric.** V4-D4 names
+"picks-2-4 paired log-prob" and says the metric is UNCHANGED, so
+`selection.killed()` reads `report["kill_bar"]["delta_gt_0"]` — the gate's own
+picks-2-4 computation — rather than the OVERALL delta that is the SELECTION
+metric. The two are different subsets (pick 1 is the position where u500
+already matches the owner ~55%), and on this data they agree on sign and order
+(overall 14.134 / 14.222 / 14.349 / 13.594 against picks-2-4 16.941 / 17.047 /
+17.197 / 16.378), so the recorded decision is unchanged — but a family decision
+that applied a quantity the spec does not name would be the substitution
+pre-registration exists to prevent. `family_decision` now records both under
+`selection_metric` and `kill_metric`, and `rank_candidates` REFUSES a family
+whose members were graded over different pick subsets (`evaluate_gate` narrows
+`gate_subset` to `no_reveal_only` whenever one candidate's D3 arms diverge, and
+a ~139-pick delta ranked against three 279-pick deltas would say nothing about
+architecture). All four screens here: `all_fresh_picks`, n=279.
+
+**What the kill rule can and cannot do.** V4-D4 pins the kill metric to the
+u500 baseline, and u500's corner head is a near-degenerate density — which is
+why the D4 paired log-prob clause passed at ~9 SE for a scorer that FAILED the
+exam. Every rung here scores +13.5 to +14.3 nats against it and `all_killed` is
+false, so on this corpus the kill rule kills nothing. That is a property of the
+baseline, not a finding about the ladder, and this slice does not re-legislate
+it (the bar is ratified). What it adds instead is the CONTROL reading above —
+additive, recorded per candidate, and the number a reader should look at first.
+
+**Identifiability findings (`runs/analysis/v4_identifiability.json`).** The
+suite is BINDING for exactly one column — `grant_hardness`, which V4-D1 ships
+"only if it survives V4-D2's identifiability suite". Every other column in the
+design is ratified BY NAME, so its readings are PUBLISHED with caveats and
+never acted on. That is the same treatment V4-D2 gives VIF, and for the same
+reason: a check that can veto a ratified design is a check re-litigating the
+spec.
+
+**This includes check (a), exact collinearity.** An earlier cut of the screens
+let (a) drop anything, which dropped `engine_pips_after` — a column V4-D1 names
+explicitly, "a RAW BILINEAR term (`new_coverage_pips_builders x
+engine_pips_after`) with BOTH main effects present" — and froze a primary
+carrying the interaction with one of its ratified main effects absent. Besides
+being a departure from a ratified decision, the rule was arbitrarily
+asymmetric: the same suite reads **`pips_wheat`, `pips_ore`, `pips_sheep`,
+`n_distinct_resources`, `n_new_resources`, `n_adjacent_hexes`,
+`n_hexes_x_second` and `opponent_new_resources`** as exactly collinear at one
+position or another, and every one of those is kept because it is ratified v3.
+A rule that keeps eight ratified exact-collinear columns and drops the ninth is
+not a rule. The design now carries `engine_pips_after` as V4-D1 ratified it,
+and the finding is published:
+
+* **`engine_pips_after` — EXACT collinearity, residual ~1e-14 at every
+  position, PUBLISHED (kept).** Within one decision point the seat's prior is
+  constant, so an uncapped "engine pips after this pick" is identically
+  `pips_wheat + pips_ore + pips_sheep` plus an example constant. The caveat
+  this carries is about what the WEIGHTS mean, not about whether the column
+  ships: inside an exactly-collinear group the fit sees one direction, and the
+  per-column split of its weight is set by the L2 penalty rather than by the
+  board. Read `{pips_wheat, pips_ore, pips_sheep, engine_pips_after}` as a
+  GROUP, never as "ore is worth w". A conditional logit cannot carry an
+  alternative-invariant main effect in any other form — this is structural, not
+  a matter of degree — and the BILINEAR term the main effect exists to support
+  is separately identified (residual 0.23-0.54) and unaffected. It is **not a
+  no-op on the fit**, either, and the caveat now says so: four L2-penalised
+  standardised columns spanning ONE direction reach a given effect at a smaller
+  total penalty than one column would, so carrying `engine_pips_after`
+  materially WEAKENS the shrinkage on the wheat/ore/sheep direction. That is a
+  consequence for what was FITTED, not only for how a published weight reads,
+  and it is a cost the ratified design pays knowingly. The caveat travels with
+  the numbers rather than beside them: the exam report's
+  `relational_weights_note` — the field a reader of `relational_weights` sees —
+  now carries it, not only the screen's `fit` block.
+* **`grant_hardness` — effective-example floor. DROPPED, and the only column
+  the suite may drop.** Alive only where the acting seat already has picks
+  (positions 3-4, its claimed range); there it reads residual 0.83 / 0.90 but
+  non-zero within-example variance in only 30.9% of position-3 examples and
+  **13.2% of position-4 examples**, under the 25% floor. This is the designed
+  outcome of V4-D1's "only if it survives", not a defect.
+
+`adjacent_to_own_prior` is claimed at positions 3-4 only, for the same reason
+`grant_hardness` is — the snake order gives the acting seat no prior settlement
+before position 3 — and it clears both bounds there (residual 0.94 / 0.94,
+effective examples 1.00 / 1.00).
+
+**Pre-existing v3 exact collinearities, published for the first time here.**
+They are NOT artifacts of the v4 columns: re-running `identifiability_report`
+on the v3-only design over the same 272 pre-exam rows still reads
+`n_distinct_resources` identical to `n_new_resources` at positions 1 AND 2, with
+`opponent_new_resources` joining them at position 1 (residuals ~1e-15). At
+position 1 nothing on the board is "already owned", so "distinct resources
+here" and "NEW resources here" are the same count by construction. Under L1/L2's
+per-position parameterisation those positions get their OWN weight vectors, so
+the published `settlement.by_position` weights for those columns at positions
+1-2 are a ridge split of one direction and are not separately identified. The
+same caveat applies as above, and it bounds the slice's own headline: the
+published "ore is worth w" number is a number about the board only where the
+column is identified, which the report now says per column and per position.
+
+**The clip-threshold sensitivity report was NOT produced.** V4-D1 permits the
+clip gate "only as a pre-registered sensitivity report" at thresholds
+{6, 8, 10}. It is permitted, not required, and this slice did not build the
+machinery or run it — the raw bilinear term ships as the ratified form and no
+clipped variant exists anywhere in `src/catan_rl/setup_phase` or `scripts/`.
+Recorded as skipped rather than left to read as delivered.
+
+**The winning primary's `lambda_dev` was selected at the FLOOR of its grid.**
+`LAMBDA_DEVIATION_GRID = (0.003, 0.01, 0.03, 0.1, 0.3)` starts at 3x the shared
+`lambda` of 1e-3, and the grouped CV picked `0.003` for L2 (L1 picked `0.03`,
+interior). A boundary selection means the CV wanted to go further in that
+direction and the grid stopped it — and the direction here is "penalise the
+per-position deviations LESS", i.e. toward the fully-free per-position fit
+V4-D1 rejected as underpowered. L2 fits 100 parameters on 272 examples (2.7
+examples per parameter, against the 4.6 V4-D1 already called underpowered), so
+the deviation penalty is the thing that is supposed to buy that power back and
+at 3e-3 it is barely engaged. Recorded, not silently accepted:
+`fit.selection.l2_deviation_boundary` is now written into every pooled screen
+alongside `temperature_boundary` and both grids. Whether to extend the grid
+downward is an owner call, not an implementer one — it changes what "partially
+pooled" means for the frozen primary.
+
+What ships instead is a MEASUREMENT of what lies past the boundary, with the
+default grid untouched. `EXTENDED_LAMBDA_DEVIATION_GRID` adds `0.001` and `0.002`
+below the default (it cannot go lower: `_fit_partially_pooled` REFUSES
+`lambda_dev < lambda = 1e-3`) and is reachable only through
+`scripts/run_v4_retrospective_screens.py --lambda-dev-sensitivity`, which
+refits L2 on it and writes `runs/analysis/v4_lambda_dev_sensitivity.json`
+(`applied_to_primary: false`). Extending the DEFAULT grid was rejected
+deliberately: it would make the committed L2 screen and the frozen
+`scorer_weights_v2.json` unreproducible at HEAD, and adopting its answer means
+refitting and refreezing the primary — which Amendment A1 reserves for the
+owner.
+
+**MEASURED (2026-08-25): the boundary is not binding.** The extension can only
+run to `0.001`, because `_fit_partially_pooled` REFUSES `lambda_dev < lambda`
+outright — below the shared `lambda` of 1e-3 the parameterisation stops being
+partial pooling — so the default minimum of `0.003` sits just two rungs above a
+structural wall, and `EXTENDED_LAMBDA_DEVIATION_GRID` is
+`(0.001, 0.002, 0.003, 0.01, 0.03, 0.1, 0.3)`. Refitting L2 over it selects
+**the same `lambda_dev = 0.003`** at the same `T = 1.2` and the same grouped-CV
+NLL **1.6663**: `delta_cv_nll = +0.0000`. The boundary selection was an artifact
+of where the grid happened to start, not a fit straining against a limit, and
+there is nothing here that would justify a refreeze.
+
+**Screen schema: `relational_weights_status` is carried by L3 only.** The
+committed `v4_retro_L0_*` / `L1_*` / `L2_*` JSONs were written 2026-08-24,
+before that field existed, and were REUSED (`--reuse-existing`) when the
+Amendment A1.1 refit regenerated L3 alone — so three of the four rungs lack the
+key. Re-running them at HEAD reproduces every NUMBER bit-identically and adds
+exactly that one block (verified by diff against a scratch out-dir), so
+"reproducible at HEAD" above is a claim about the numbers a screen reports, not
+about byte equality with a file written before a reporting field was added.
+Regenerating the three is an owner call rather than an implementer one: it
+costs the pooled L2 pass and rewrites the very record the frozen primary was
+selected from, for zero change in any measurement.
+
+**V4-D3's `feature_version` clause — the deviation, and Amendment A1.2 that
+ratifies it.** V4-D3 AS WRITTEN said `feature_version` bumps "only if L2/L3
+wins selection". **L2 won, and this implementation did not bump it.** That was
+a real deviation from a ratified decision, made by the implementer and not
+authorised at the time. **Amendment A1.2 (2026-08-25) ratifies the
+`settlement_design` dispatch going forward** and supersedes that sentence:
+`FEATURE_VERSION` stays the BASE-DESIGN tag, each artifact names its own
+settlement design, and AC4 is STRENGTHENED — v1 and v2 both stay loadable at
+HEAD indefinitely, not merely until the next bump. Everything below is why the
+dispatch is a good design, never a claim that it was already permitted.
+
+Bumping would make `load_weights` raise
+`ScorerVersionError` on `scorer_weights_v1.json` and break AC4's "both artifacts
+loadable at HEAD", and it would make the committed v3-graded exam JSON
+(`runs/analysis/d4_exam_v1.json`, 44.8%) unreproducible at HEAD — which is the
+ordering AC4 pins in the other direction. The v4 columns therefore ship as a
+SECOND NAMED DESIGN (`SETTLEMENT_DESIGNS`), and the guarantee the bump would
+have given is replaced by a `settlement_design` stamp checked on the LOAD side
+of **both** artifact kinds: `pooled_from_dict` and `SetupScorer.from_dict` each
+refuse a payload naming an unknown design or carrying a column that design does
+not contain. (An earlier cut had the check on the pooled path only, which left
+`fit_scorer(..., design="v4")` — public and tested — writing a 23-column static
+artifact stamped `feature_version: v3` and nothing to catch it.)
+
+Be plain about what the substitute does NOT cover: a design stamp catches an
+unknown design name and unknown columns, but **not a change in the arithmetic
+of a column inside a known design** — which is precisely what a
+`FEATURE_VERSION` bump exists to catch. Changing what an existing v3 or v4
+column computes still requires a `FEATURE_VERSION` bump, and this slice's
+non-bump is not a licence to skip one. That gap is the honest cost of A1.2's
+dispatch, and A1.2 accepts it with the cost named.
+
+**A `v2d` artifact refuses static grading.** The draft-search rung freezes its
+BEAM PRIOR — the head that orders which children get expanded — while the
+quantity the exam grades is the backed-up `CHARLESWORTH_V0` leaf that
+`draft_search.root_scores` produces. Grading a pick by scoring that head
+directly measures a DIFFERENT MODEL and reports the answer as the candidate's.
+`SetupScorer.refuse_static_grading` now raises `DraftSearchArtifactError` on
+any artifact stamped `v2d` or carrying a `draft_search` provenance block —
+either signal alone, since both are written by the same freeze step — and is
+called from `score_vertices_for`, `fit.settlement_grades` and
+`gate.evaluate_gate`. The rung still enters the gate through
+`candidate_grades`, as it always did. The first cut relied on a provenance
+`note` saying the same thing; a note does not raise, and the path is dormant
+only while L2 is primary. The same freeze step also stopped folding the ROOT
+softmax temperature into the beam prior's LOGIT weights (different quantity,
+different units — a scale mismatch on top of the wrong model); it is published
+as `draft_search.root_temperature` with
+`temperature_folded_into_weights: false`.
+
+**Frozen primary.** `data/setup_phase/scorer_weights_v2.json`, artifact version
+`v2`, kind `pooled_per_position`, **21 fitted columns** (v3's 16 minus
+`n_hexes_x_second`, plus the six surviving V4 columns — `engine_pips_after`
+among them, so the bilinear term ships WITH both ratified main effects), fit on
+the pre-exam corpus at `T = 1.2`.
+**sha256 `9e07739b232155bbccd93fc0fa11ea645060cd26042ccde7b7e4ef8a23349584`.**
+Its provenance records `tier_2_status: "NOT RUN — this artifact has not been
+certified"`, because a version stamp on its own reads like an endorsement.
+`data/setup_phase/scorer_weights_v1.json` (the static v3 artifact the D4 exam
+was graded with) is committed beside it, so both artifacts load at HEAD with
+distinct versions and distinct loaders —
+`tests/unit/setup_phase/test_frozen_artifacts.py` pins that, including that the
+two loaders REFUSE each other's payloads.
+
+**L3 measured cost.** One position-1 root at K=8 to the end of the draft is
+~18 s on an M1 Pro (3942 expanded nodes at ~4.4 ms each: a `SetupContext`
+build, a generator deepcopy and a feature block per node); positions 2/3/4 are
+~2 s / ~0.25 s / ~0 s. The spec's ~12-minute full-corpus estimate is therefore
+optimistic. Temperature parity makes L3 **two** passes, not one — a 272-row
+pre-exam pass to fit the temperature and a 279-pick pass to grade — and the
+measured wall clock for both together was **47 minutes**. Recorded rather than
+rounded. Amendment A1.1's out-of-fold refit does **not** multiply that by `k`:
+every pre-exam row is searched exactly once, held out of exactly one of the 5
+folds, so the added cost is 5 cheap head refits (~40 s each) on top of the same
+272 searches. The re-measured pass on 2026-08-25 took **~50 minutes**. The full pass is behind
+`make draft-search-full`; `make test-unit` carries
+`-m "not draft_search_full"`, which is what actually excludes it — registering
+the marker alone would not.
+
+**V4-D0 outcome, recorded verbatim.** The clarity-tagged replay session ran
+2026-08-24 (session `1c49177d`, 44 replay rows / 11 boards): overall settlement
+self-agreement 72.7% (32/44); pos1 (fully blind) 64% (7/11), pooled with the
+earlier blind pos1 = 11/16 ~ 69%; pos2-4 carry the documented forced-original
+anchor bias. **ZERO clear-tagged replay rows**, so the clear-restricted ceiling
+remains UNMEASURED — the spec's recorded assumption stands (no contrary
+evidence; the V4-D0 contingency does not fire) and the 0.70 bar still rests on
+the unmeasured assumption that clear-tagged picks carry ~zero labeler noise.
+
+**The frozen primary is runnable end to end**, which a freeze that no session
+can stamp and no CLI can grade would not be. Both tools that Tier 2 needs open
+EITHER artifact kind through `pooled_fit.load_artifact`:
+
+- **Label** the deciding session with
+  `catan-rl-label-setup --no-reveal --scorer-weights data/setup_phase/scorer_weights_v2.json`.
+  `--no-reveal` still REQUIRES `--scorer-weights` (the manifest's version stamp
+  is what makes a control pick countable), and the pooled artifact now supplies
+  that stamp. It is refused in REVEAL mode, deliberately: a pooled artifact
+  carries a settlement head only, and half an overlay is worse than none.
+- **Grade** it with
+  `scripts/eval_scorer_vs_u500.py --exam-mode blind_forward --scorer v2=data/setup_phase/scorer_weights_v2.json`.
+  `blind_forward` hands ONE candidate every pick and keys `relational_weights`
+  by that artifact's version; the CLI refuses more than one `--scorer` in that
+  mode, because two candidates would be two shots at the same alpha. Verified
+  against the Tier 1 screen: the frozen artifact reproduces `L2_v4_features`'s
+  grading of the existing 279 picks to the digit (mean log-prob -1.70694,
+  top-1 0.4444).
+
+**Still owed (out of this slice, per the spec):** Tier 2, the prospective
+deciding exam (>= 200 picks, `--no-reveal`, labeled AFTER the primary's
+artifact is frozen); the forced-opening ΔWR probe re-run with the winning
+artifact; and the owner's D7 vehicle decision. Synthetic generation unlocks on
+all three (V4-D5), never on a Tier 1 number.
+
+**Owner decision owed BEFORE Tier 2 is paid for:** the `lambda_dev` floor
+selection recorded above. Tier 2 is a >= 200-pick prospective session spent on
+this exact artifact, so a boundary-selected hyperparameter on the frozen
+primary is worth resolving first — extend the grid downward and re-freeze, or
+accept 3e-3 on the record. Either way it is a ratification-level call, not an
+implementer one.
+
 ### A.2 — Resource-weight calibration (dual-table approach, per §0.2 decision)
 
 **Calibration source decision** (recorded 2026-06-03): no champion ckpt available; ship two named tables and let §A.4 pick.

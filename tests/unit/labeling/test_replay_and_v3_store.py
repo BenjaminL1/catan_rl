@@ -28,7 +28,13 @@ from catan_rl.labeling.store import (
     append_scenario,
     load_scenarios,
 )
-from catan_rl.labeling.ui import PHASE_REVEAL, PHASE_SETTLEMENT_PICK, LabelingUI, LabelingUIState
+from catan_rl.labeling.ui import (
+    PHASE_REPLAY_NOTICE,
+    PHASE_REVEAL,
+    PHASE_SETTLEMENT_PICK,
+    LabelingUI,
+    LabelingUIState,
+)
 from catan_rl.setup_phase.fit import fit_scorer, training_rows
 from catan_rl.setup_phase.gate import fresh_exam_picks, session_metadata
 
@@ -658,6 +664,12 @@ class TestFoldedReplayBoards:
         for _ in range(4):  # the folded board
             raw = _submit_one()
             assert state.reveal is None
+            # Since spec ``setup-scorer-v4-and-deciding-exam`` step A4 a folded
+            # board lands on the post-submit NOTICE rather than going straight
+            # back to the next pick. The invariant this test is about is
+            # unchanged and is the line above: NO scorer payload on a replay.
+            assert state.phase == PHASE_REPLAY_NOTICE
+            state.dismiss_reveal()
             assert state.phase == PHASE_SETTLEMENT_PICK
             assert raw["replay_of"] is not None
             for field in SCORER_ROW_FIELDS:

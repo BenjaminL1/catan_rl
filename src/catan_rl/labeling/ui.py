@@ -42,6 +42,28 @@ from catan_rl.setup_phase.scorer import (
 
 PHASE_SETTLEMENT_PICK = "settlement_pick"
 PHASE_ROAD_PICK = "road_pick"
+PHASE_REPLAY_NOTICE = "replay_notice"
+"""Post-submit notice on a REPLAY board (spec ``setup-scorer-v4`` step A4).
+
+A replay board deliberately gets NO scorer reveal (D0 anti-anchoring), and the
+draft deliberately advances with the ORIGINAL session's pick rather than the
+one just made — otherwise a re-labeled position would fork the board and the
+self-consistency read would compare two different games. Without a notice both
+facts are invisible: the owner submits, the board jumps, and nothing says why
+their pick did not appear on it.
+
+Reached ONLY from :meth:`LabelingUIState.submit`, and only after
+``session.submit`` has returned — the same structural guarantee
+:data:`PHASE_REVEAL` has. It carries NO scorer payload, so the suppression it
+exists to explain is not quietly undone by the explanation."""
+
+REPLAY_NOTICE_TEXT = (
+    "replay board — your new pick was recorded; the draft advances with your original"
+)
+"""The exact wording rendered in :data:`PHASE_REPLAY_NOTICE`. A constant rather
+than a literal in the renderer so the headless test pins the sentence the owner
+actually reads."""
+
 PHASE_REVEAL = "reveal"
 """Post-submit overlay showing the scorer's opinion beside the owner's pick.
 
@@ -210,7 +232,7 @@ class LabelingUIState:
         there could only mean "re-pick after seeing the answer" — which is the
         exact contamination the blind-first design exists to prevent.
         """
-        if self.phase == PHASE_REVEAL:
+        if self.phase in (PHASE_REVEAL, PHASE_REPLAY_NOTICE):
             return
         if self.selected_road is not None:
             self.selected_road = None
@@ -244,6 +266,9 @@ class LabelingUIState:
         assert self.selected_settlement is not None
         assert self.selected_road is not None
         scenario = self.session.current_scenario()
+        # Read BEFORE the write: ``session.submit`` advances the draft, so
+        # afterwards ``current_is_replay`` describes the NEXT board.
+        was_replay = bool(self.session.current_is_replay)
         payload = self._scorer_payload(scenario, self.selected_settlement, self.selected_road)
         row_fields = None if payload is None else payload["row_fields"]
         self.session.submit(
@@ -254,6 +279,16 @@ class LabelingUIState:
             scorer_fields=row_fields,
             pick_clarity=pick_clarity,
         )
+        if was_replay:
+            # The row is on disk and the draft has already advanced with the
+            # ORIGINAL pick. Say so, and say nothing about the scorer: a replay
+            # board carries no payload at all (see ``_scorer_payload``), so
+            # this branch cannot leak the reveal the D0 protocol suppresses.
+            self.phase = PHASE_REPLAY_NOTICE
+            self.selected_settlement = None
+            self.selected_road = None
+            self._cached_legal_roads = None
+            return
         if payload is None or self.session.reveal_mode != REVEAL_MODE_REVEAL:
             self.reset_for_new_scenario()
             return
@@ -267,8 +302,13 @@ class LabelingUIState:
         self._cached_legal_roads = None
 
     def dismiss_reveal(self) -> None:
-        """Close the overlay and move on to the next decision point."""
-        if self.phase != PHASE_REVEAL:
+        """Close the post-submit overlay and move on to the next decision point.
+
+        Dismisses either post-submit phase — the scorer :data:`PHASE_REVEAL` or
+        the replay :data:`PHASE_REPLAY_NOTICE`. Both are reached only after a
+        durable write, so both are safe to leave by the same key.
+        """
+        if self.phase not in (PHASE_REVEAL, PHASE_REPLAY_NOTICE):
             return
         self.reset_for_new_scenario()
 
@@ -433,8 +473,8 @@ class LabelingUI:
 
     def _handle_click(self, pos: tuple[int, int]) -> None:
         click_x, click_y = pos
-        if self.state.phase == PHASE_REVEAL:
-            # Clicks never dismiss the reveal — only SPACE does (see
+        if self.state.phase in (PHASE_REVEAL, PHASE_REPLAY_NOTICE):
+            # Clicks never dismiss a post-submit overlay — only SPACE does (see
             # _handle_key). A screenshot drag or focus click must not advance.
             return
         scenario = self.session.current_scenario()
@@ -482,7 +522,7 @@ class LabelingUI:
 
         if key == K:
             return False  # quit
-        if self.state.phase == PHASE_REVEAL:
+        if self.state.phase in (PHASE_REVEAL, PHASE_REPLAY_NOTICE):
             # SPACE alone dismisses (owner request 2026-08-22): a deliberate key
             # means an accidental keystroke — or the modifier chords of a
             # screenshot — can never blow past a reveal the owner wants to
@@ -549,12 +589,16 @@ class LabelingUI:
             # Done-state still gets water + cream message for visual continuity.
             render.draw_water(self.screen, self.screen_size)
             self._render_done_message()
+            if self.state.phase == PHASE_REPLAY_NOTICE:
+                self._render_replay_notice()
             return
         # _render_board paints the water + island backdrop itself, so no
         # initial screen.fill is needed.
         self._render_board(scenario)
         self._render_top_bar(scenario)
         self._render_bottom_bar(scenario)
+        if self.state.phase == PHASE_REPLAY_NOTICE:
+            self._render_replay_notice()
 
     def _render_board(self, scenario: Any) -> None:
         """Render the board via the shared `gui.render` primitives.
@@ -700,6 +744,29 @@ class LabelingUI:
         )
         surf = self.font_small.render(text, True, _TEXT_COLOR)
         self.screen.blit(surf, (16, y0))
+
+    def _render_replay_notice(self) -> None:
+        """Draw the replay post-submit notice (step A4).
+
+        Text only, and deliberately nothing else: a replay board must not gain
+        a scorer overlay by the back door, so this method takes no payload and
+        reads no scorer.
+        """
+        pygame = self._pygame
+        lines = [REPLAY_NOTICE_TEXT, "[SPACE to continue]"]
+        surfaces = [self.font.render(line, True, _TEXT_COLOR) for line in lines]
+        pad = 8
+        width = max(surf.get_width() for surf in surfaces)
+        height = sum(surf.get_height() for surf in surfaces)
+        pygame.draw.rect(
+            self.screen,
+            (20, 20, 20),
+            (16 - pad, 40 - pad, width + 2 * pad, height + 2 * pad),
+        )
+        y = 40
+        for surf in surfaces:
+            self.screen.blit(surf, (16, y))
+            y += surf.get_height()
 
     def _render_reveal(self, scenario: Any, reveal: dict[str, Any]) -> None:
         """Draw the post-submit overlay: the scorer's picks beside the owner's.

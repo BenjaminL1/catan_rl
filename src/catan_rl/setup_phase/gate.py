@@ -51,7 +51,6 @@ fixture scale in tests; the real read happens at >=150 fresh picks.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -68,8 +67,20 @@ from catan_rl.labeling.store import (
     REVEAL_MODE_NO_REVEAL,
     REVEAL_MODE_REVEAL,
 )
+from catan_rl.setup_phase.corpus import (
+    SessionMeta,
+    fresh_exam_picks,
+    reveal_arm,
+    scorer_version_of,
+    session_metadata,
+)
 from catan_rl.setup_phase.fit import settlement_grades
-from catan_rl.setup_phase.scorer import PickGrade, SetupScorer
+from catan_rl.setup_phase.scorer import (
+    DraftSearchArtifactError,
+    PickGrade,
+    SetupScorer,
+)
+from catan_rl.setup_phase.scorer_features import SETTLEMENT_DESIGN_V3
 
 MIN_FRESH_PICKS: int = 150
 """D4's gate threshold. Below it the gate REFUSES to report a verdict."""
@@ -125,6 +136,88 @@ that NO-GO reads "tag some picks" instead of "the scorer is bad". The submit
 keys are bound accordingly — ``S``, the reflexive one, writes ``close``;
 asserting ``clear`` costs a deliberate ``B`` — so the ``clear`` subset stays the
 owner's statement rather than their habit."""
+
+RELATIONAL_WEIGHT_NAMES: tuple[str, ...] = (
+    "opponent_new_resources",
+    "opponent_best_margin",
+    "scarcity_starve",
+    # V4-D3 extends the whitelist to the L2 relational/coverage columns, so a
+    # blind_forward report on a v4 candidate publishes the weights the exam is
+    # actually about rather than only the three v3 denial columns.
+    "new_coverage_pips_builders",
+    "new_coverage_pips_engine",
+    "engine_pips_after",
+    "new_coverage_pips_builders_x_engine_pips_after",
+    "adjacent_to_own_prior",
+    "grant_wood_and_brick",
+    "grant_hardness",
+)
+"""D4's "relational feature weights published per refit", extended for L2.
+
+Since feature_version v3 the blocking half of denial lives ENTIRELY in
+``opponent_best_margin`` (``adjacency_block`` was merged into it), which is what
+makes the published weight a single identified number rather than one of two
+collinear halves."""
+
+EXAM_MODE_STAMP: str = "stamp"
+"""D6's original grading: each pick is graded by the scorer version that was
+LIVE when it was labeled. The DEFAULT, so no existing caller changes meaning."""
+
+EXAM_MODE_BLIND_FORWARD: str = "blind_forward"
+"""V4-D3: grade every pick with ONE candidate artifact that was fitted WITHOUT
+those picks.
+
+This is the amendment D6 needs to allow. D6's rule exists to stop a pick being
+graded by a scorer fitted AFTER it was made — i.e. fitted ON it. A candidate
+fit on the pre-exam rows alone was not fitted on these picks, so grading them
+with it is forward-looking in the only sense that matters, even though the
+artifact is newer than the labels. ``relational_weights`` is therefore keyed by
+the CANDIDATE artifact's version rather than by the label-time stamp."""
+
+EXAM_MODE_RETROSPECTIVE: str = "retrospective"
+"""V4-D3 Tier 1: KILL-ONLY and SELECTION, never a verdict.
+
+Grades exactly as ``blind_forward`` does, and then refuses to pass. The rows
+were the corpus the v4 FEATURES were mined from and the ladder was designed
+against, so a pass here is uninformative in the direction that matters —
+leakage biases toward passing, which is precisely why a KILL is still
+trustworthy and why selecting among candidates is a use contamination cannot
+corrupt. ``passes`` is forced false and ``gate_eligible`` is false."""
+
+EXAM_MODES: tuple[str, ...] = (
+    EXAM_MODE_STAMP,
+    EXAM_MODE_BLIND_FORWARD,
+    EXAM_MODE_RETROSPECTIVE,
+)
+
+MEASURED_FIT_OPTIMISM_NLL: float = 0.0633
+"""The council's measured optimism of the FIT channel alone on these 279 picks:
++0.0633 nats, CI [+0.0318, +0.0948], with ZERO new features. Printed in every
+retrospective report body so no number from one can be read as an exam result."""
+
+MEASURED_FIT_OPTIMISM_CLEAR_TOP1: float = 0.035
+"""The same measurement's clear-pick top-1 optimism: +3.5 percentage points."""
+
+DIVERGENCE_UNTESTABLE_SINGLE_ARM: str = "untestable_single_arm"
+"""What the report says when only ONE D3 arm is present.
+
+A bare ``arms_divergent: false`` on a single-arm set is VACUOUS — nothing was
+compared — and reads exactly like the reassuring case where two arms were
+compared and agreed. V4-D3 names the third value so a reader cannot confuse
+"no evidence of anchoring" with "no test for anchoring"."""
+
+DIVERGENCE_DIVERGENT: str = "divergent"
+DIVERGENCE_NOT_DIVERGENT: str = "not_divergent"
+
+KILL_BAR_BASIS_BY_MODE: dict[str, str] = {
+    EXAM_MODE_STAMP: "label_time_stamped_picks",
+    EXAM_MODE_BLIND_FORWARD: "blind_forward_picks",
+    EXAM_MODE_RETROSPECTIVE: "blind_forward_picks",
+}
+"""V4-D4: the kill-bar counter counts picks graded HONESTLY. Under the pre-exam
+fit the 279 ARE blind-forward for every ladder candidate, so the bar arms at
+~479 cumulative on the first deciding run."""
+
 
 CLEAR_BAR_SATISFIED: str = "satisfied"
 CLEAR_BAR_BELOW_BAR: str = "below_bar"
@@ -193,50 +286,6 @@ def paired_binary_difference(
     return paired_mean_difference([float(x) for x in a], [float(y) for y in b], alpha=alpha)
 
 
-SessionMeta = Mapping[str, Mapping[str, Any]]
-
-
-def session_metadata(data_dir: Path) -> dict[str, dict[str, Any]]:
-    """``session_id -> {"reveal_mode", "scorer_version"}`` from the manifests.
-
-    A ``--no-reveal`` row deliberately carries NO scorer fields of its own
-    (acceptance criterion 4) — not even the version stamp — so BOTH the arm and
-    the scorer version live at label time are recovered by joining on
-    ``session_id``. That is exactly why the manifest records them for both arms.
-    """
-    out: dict[str, dict[str, Any]] = {}
-    sessions = Path(data_dir) / "sessions"
-    if not sessions.is_dir():
-        return out
-    for manifest in sorted(sessions.glob("*/manifest.json")):
-        payload = json.loads(manifest.read_text())
-        out[str(payload["session_id"])] = {
-            "reveal_mode": payload.get("reveal_mode"),
-            "scorer_version": payload.get("scorer_version"),
-        }
-    return out
-
-
-def reveal_arm(row: Mapping[str, Any], session_meta: SessionMeta) -> str | None:
-    """Which D3 arm a row belongs to, or ``None`` if it predates the split."""
-    mode = row.get("reveal_mode")
-    if mode is not None:
-        return str(mode)
-    meta = session_meta.get(str(row["session_id"]), {})
-    mode = meta.get("reveal_mode")
-    return None if mode is None else str(mode)
-
-
-def scorer_version_of(row: Mapping[str, Any], session_meta: SessionMeta) -> str | None:
-    """The scorer version that was LIVE when ``row`` was labeled (D6)."""
-    version = row.get("scorer_version")
-    if version is not None:
-        return str(version)
-    meta = session_meta.get(str(row["session_id"]), {})
-    version = meta.get("scorer_version")
-    return None if version is None else str(version)
-
-
 def pick_clarity_of(row: Mapping[str, Any]) -> str:
     """The owner's clarity tag, defaulting to ``close`` for untagged rows."""
     value = row.get(PICK_CLARITY_FIELD)
@@ -249,36 +298,6 @@ def pick_clarity_of(row: Mapping[str, Any]) -> str:
             f"not one of {PICK_CLARITIES}"
         )
     return text
-
-
-def fresh_exam_picks(
-    rows: Iterable[Mapping[str, Any]], session_meta: SessionMeta | None = None
-) -> list[dict[str, Any]]:
-    """The blind-first picks created AFTER a scorer shipped.
-
-    A pick counts as fresh iff it is not a replay, belongs to a known D3 arm,
-    AND has a resolvable ``scorer_version``. The version requirement is what
-    keeps a pre-scorer v3 session out: those rows were made with no scorer in
-    the world, so they cannot test one — and a session created before any fit
-    still carries the default ``reveal`` mode.
-
-    The resolved version is written back onto the returned copy, so downstream
-    grading never has to re-do the manifest join.
-    """
-    meta = dict(session_meta or {})
-    out: list[dict[str, Any]] = []
-    for row in rows:
-        if row.get("replay_of") is not None:
-            continue
-        if reveal_arm(row, meta) not in (REVEAL_MODE_REVEAL, REVEAL_MODE_NO_REVEAL):
-            continue
-        version = scorer_version_of(row, meta)
-        if version is None:
-            continue
-        copy = dict(row)
-        copy["scorer_version"] = version
-        out.append(copy)
-    return out
 
 
 # ---------------------------------------------------------------------------
@@ -401,6 +420,44 @@ def clarity_report(
     }
 
 
+def clarity_by_position(
+    picks: Sequence[Mapping[str, Any]],
+    scorer: Sequence[PickGrade],
+    baseline: Sequence[PickGrade],
+    *,
+    alpha: float,
+) -> dict[str, Any]:
+    """V4-D6 rider: the SAME two clarity bars, broken out per draft position.
+
+    The D4 exam's clear-bar failure read 66.7 / 25.0 / 29.4 / 42.1% across the
+    four positions — one aggregate number hid four different stories, and the
+    whole L1 hypothesis is that the owner's policy varies by position.
+
+    REPORTED ONLY. The bar itself is still read on the pooled subset, exactly
+    as pre-registered: four per-position bars would be four chances to fail a
+    gate that was registered with one. This is a separate function rather than
+    a key inside :func:`clarity_report` for the same reason — the clause and
+    the diagnostic must not share a container a reader can confuse.
+    """
+    tags = [pick_clarity_of(p) for p in picks]
+    out: dict[str, Any] = {}
+    for pos in (1, 2, 3, 4):
+        at_pos = [i for i, p in enumerate(picks) if int(p["draft_position"]) == pos]
+        pos_clear = [i for i in at_pos if tags[i] == PICK_CLARITY_CLEAR]
+        pos_close = [i for i in at_pos if tags[i] == PICK_CLARITY_CLOSE]
+        out[str(pos)] = {
+            PICK_CLARITY_CLEAR: {
+                "scorer": _rate([scorer[i].agree for i in pos_clear], alpha=alpha),
+                "baseline": _rate([baseline[i].agree for i in pos_clear], alpha=alpha),
+            },
+            PICK_CLARITY_CLOSE: {
+                "scorer": _rate([scorer[i].in_top3 for i in pos_close], alpha=alpha),
+                "baseline": _rate([baseline[i].in_top3 for i in pos_close], alpha=alpha),
+            },
+        }
+    return out
+
+
 def _calibration_report(
     picks: Sequence[Mapping[str, Any]], scorer: Sequence[PickGrade]
 ) -> dict[str, Any]:
@@ -429,6 +486,59 @@ def _calibration_report(
     }
 
 
+RELATIONAL_WEIGHTS_FROM_CANDIDATE: str = "published_by_candidate"
+RELATIONAL_WEIGHTS_FROM_SCORER: str = "read_from_fitted_scorer"
+RELATIONAL_WEIGHTS_NONE_IN_DESIGN: str = "source_present_but_no_whitelisted_column"
+RELATIONAL_WEIGHTS_UNPUBLISHED: str = "unpublished_no_source"
+"""Why a ``relational_weights`` block is the shape it is.
+
+A bare ``{}`` is ambiguous in exactly the way that matters in a COMMITTED
+report: "this candidate published nothing" and "this candidate published its
+weights and none of them are relational" are different facts, and a reader
+months later cannot tell them apart. The status is the disambiguator, in the
+same spirit as ``divergence_status`` beside ``arms_divergent``."""
+
+
+def _relational_weights(
+    scorer: SetupScorer | None, explicit: Mapping[str, float] | None
+) -> dict[str, float]:
+    """D4's "relational feature weights published per refit", whitelisted.
+
+    ``explicit`` is how a non-``SetupScorer`` candidate publishes its own —
+    the pooled per-position head has four weight vectors and no single one to
+    read, so it hands over the numbers it wants published rather than being
+    flattened into a shape it does not have. A candidate that publishes
+    neither returns ``{}``, and :func:`_relational_weights_status` is what says
+    which empty this is.
+    """
+    if explicit is not None:
+        return {k: float(v) for k, v in explicit.items() if k in RELATIONAL_WEIGHT_NAMES}
+    if scorer is None:
+        return {}
+    return {
+        name: float(w)
+        for name, w in zip(scorer.settlement.feature_names, scorer.settlement.weights, strict=True)
+        if name in RELATIONAL_WEIGHT_NAMES
+    }
+
+
+def _relational_weights_status(
+    scorer: SetupScorer | None,
+    explicit: Mapping[str, float] | None,
+    published: Mapping[str, float],
+) -> str:
+    """Which of the four cases the published block is. See the constants above."""
+    if explicit is None and scorer is None:
+        return RELATIONAL_WEIGHTS_UNPUBLISHED
+    if not published:
+        return RELATIONAL_WEIGHTS_NONE_IN_DESIGN
+    return (
+        RELATIONAL_WEIGHTS_FROM_CANDIDATE
+        if explicit is not None
+        else RELATIONAL_WEIGHTS_FROM_SCORER
+    )
+
+
 def _cis_disjoint(a: Mapping[str, Any] | None, b: Mapping[str, Any] | None) -> bool:
     if a is None or b is None:
         return False
@@ -445,6 +555,12 @@ def evaluate_gate(
     alpha: float = 0.05,
     min_fresh_picks: int = MIN_FRESH_PICKS,
     device: str = "cpu",
+    exam_mode: str = EXAM_MODE_STAMP,
+    candidate_version: str | None = None,
+    candidate_grades: Sequence[PickGrade] | None = None,
+    candidate_weights: Mapping[str, float] | None = None,
+    candidate_weights_note: str | None = None,
+    settlement_design: str = SETTLEMENT_DESIGN_V3,
 ) -> dict[str, Any]:
     """Run the D4 v2 paired per-position exam over the fresh picks in ``rows``.
 
@@ -458,28 +574,88 @@ def evaluate_gate(
     scored through ``bc.finetune.setup_pick_grades``) must be given. The
     checkpoint path is imported lazily so this module stays importable without
     torch.
+
+    ``candidate_weights_note`` is published beside ``relational_weights`` and
+    exists because a candidate that is not a single linear head has to publish
+    SOMETHING, and an unlabelled number invites the reader to treat it as the
+    weight a position scores with. A candidate handing over explicit weights
+    that are not its effective head must say so here.
     """
     meta = dict(session_meta or {})
     picks = fresh_exam_picks(rows, meta)
     if not picks:
         raise GateError("no fresh exam picks: the corpus has no reveal-mode labels yet")
 
-    missing = sorted({str(p.get("scorer_version")) for p in picks} - set(scorers_by_version))
-    if missing:
-        raise GateError(
-            f"fresh picks carry scorer_version(s) {missing} with no matching fitted "
-            f"scorer. Agreement must be measured against the version live at label "
-            f"time (D6); grading them with another scorer would be a different number."
-        )
+    if exam_mode not in EXAM_MODES:
+        raise GateError(f"unknown exam_mode {exam_mode!r}; expected one of {EXAM_MODES}")
 
-    graded: dict[int, PickGrade] = {}
-    for version in sorted({str(p["scorer_version"]) for p in picks}):
-        idx = [i for i, p in enumerate(picks) if str(p["scorer_version"]) == version]
-        subset = [picks[i] for i in idx]
-        grades = settlement_grades(scorers_by_version[version], subset)
-        for i, grade in zip(idx, grades, strict=True):
-            graded[i] = grade
-    scorer_grades = [graded[i] for i in range(len(picks))]
+    # A ``v2d`` artifact's weights are a draft-search BEAM PRIOR, not a scorer.
+    # Grading picks with it scores a different model and reports the answer as
+    # the candidate's; the search rung enters through ``candidate_grades``
+    # instead. Refused at the gate boundary rather than trusted to a provenance
+    # note (which is what the first cut shipped).
+    for version, candidate_scorer in scorers_by_version.items():
+        try:
+            candidate_scorer.refuse_static_grading()
+        except DraftSearchArtifactError as exc:
+            raise GateError(f"scorers_by_version[{version!r}]: {exc}") from exc
+
+    if exam_mode == EXAM_MODE_STAMP:
+        if candidate_version is not None:
+            raise GateError(
+                "candidate_version belongs to the blind_forward / retrospective "
+                "modes: in stamp mode every pick is graded by the version live at "
+                "label time (D6), and there is no single candidate to name."
+            )
+        missing = sorted({str(p.get("scorer_version")) for p in picks} - set(scorers_by_version))
+        if missing:
+            raise GateError(
+                f"fresh picks carry scorer_version(s) {missing} with no matching fitted "
+                f"scorer. Agreement must be measured against the version live at label "
+                f"time (D6); grading them with another scorer would be a different number."
+            )
+        graded: dict[int, PickGrade] = {}
+        for version in sorted({str(p["scorer_version"]) for p in picks}):
+            idx = [i for i, p in enumerate(picks) if str(p["scorer_version"]) == version]
+            subset = [picks[i] for i in idx]
+            grades = settlement_grades(
+                scorers_by_version[version], subset, design=settlement_design
+            )
+            for i, grade in zip(idx, grades, strict=True):
+                graded[i] = grade
+        scorer_grades = [graded[i] for i in range(len(picks))]
+        graded_versions = sorted({str(p["scorer_version"]) for p in picks})
+    else:
+        # ONE candidate over ALL the picks. The D6 amendment this records: the
+        # candidate is NEWER than the labels but was not fitted ON them, which
+        # is the property D6's stamp rule was a proxy for.
+        if candidate_version is None:
+            raise GateError(
+                f"exam_mode {exam_mode!r} grades one candidate artifact over every "
+                f"pick, so candidate_version must name it."
+            )
+        if candidate_grades is not None:
+            # A candidate whose grader is NOT a plain ``SetupScorer`` — the
+            # per-position pooled head and the draft-search rung both score
+            # through their own path — hands its per-pick grades in directly.
+            # Grades are grades; making those rungs impersonate a linear
+            # artifact just to enter the gate would be the more coupled design.
+            if len(candidate_grades) != len(picks):
+                raise GateError(
+                    f"candidate grades have {len(candidate_grades)} entries for {len(picks)} picks"
+                )
+            scorer_grades = list(candidate_grades)
+        elif candidate_version not in scorers_by_version:
+            raise GateError(
+                f"candidate_version {candidate_version!r} has no matching fitted scorer"
+            )
+        else:
+            scorer_grades = list(
+                settlement_grades(
+                    scorers_by_version[candidate_version], picks, design=settlement_design
+                )
+            )
+        graded_versions = [candidate_version]
 
     if (baseline_grades is None) == (baseline_ckpt is None):
         raise GateError("pass exactly one of baseline_grades or baseline_ckpt")
@@ -519,6 +695,15 @@ def evaluate_gate(
     divergent = _cis_disjoint(
         arms[REVEAL_MODE_REVEAL]["paired"], arms[REVEAL_MODE_NO_REVEAL]["paired"]
     )
+    # V4-D3: THREE values, not a boolean. With only one arm present nothing was
+    # compared, and a bare ``arms_divergent: false`` would read exactly like the
+    # reassuring case where two arms WERE compared and agreed.
+    arms_present = [arm for arm, idx in arm_idx.items() if idx]
+    divergence_status = (
+        DIVERGENCE_UNTESTABLE_SINGLE_ARM
+        if len(arms_present) < 2
+        else (DIVERGENCE_DIVERGENT if divergent else DIVERGENCE_NOT_DIVERGENT)
+    )
     # D3: "only no-reveal picks count for the gate until understood." Divergence
     # between the arms is the signal that the reveals may be training the owner,
     # so the verdict falls back to the control arm rather than being annotated.
@@ -538,6 +723,7 @@ def evaluate_gate(
         for pos in (1, 2, 3, 4)
     }
     clarity = clarity_report(g_picks, g_scorer, g_baseline, alpha=alpha)
+    clarity_positions = clarity_by_position(g_picks, g_scorer, g_baseline, alpha=alpha)
     calibration = _calibration_report(g_picks, g_scorer)
 
     overall_paired = overall["paired"]
@@ -551,10 +737,66 @@ def evaluate_gate(
     clear_bar_status = str(clarity[PICK_CLARITY_CLEAR]["status"])
     overall_ci_positive = bool(overall_paired is not None and overall_paired["ci_lower"] > 0.0)
     enough = len(gate_idx) >= min_fresh_picks
-    passes = bool(enough and control_satisfied and overall_ci_positive and clear_bar_satisfied)
+    clauses_met = bool(enough and control_satisfied and overall_ci_positive and clear_bar_satisfied)
+    # V4-D3 Tier 1 is KILL-ONLY. ``passes`` is forced false STRUCTURALLY — a
+    # mode that merely happens to fail on today's data is not the requirement,
+    # and the test that pins this feeds in an input that PASSES in stamp mode.
+    gate_eligible = exam_mode != EXAM_MODE_RETROSPECTIVE
+    passes = bool(clauses_met and gate_eligible)
+
+    # Keyed by the CANDIDATE artifact version outside stamp mode (the D6
+    # amendment recorded in ``exam``): in blind_forward and retrospective
+    # grading there is exactly one grader, and keying the published weights by
+    # a label-time stamp would name a scorer that graded nothing.
+    relational_weights: dict[str, dict[str, float]] = {}
+    relational_weights_status: dict[str, str] = {}
+    for version in graded_versions:
+        source = scorers_by_version.get(version)
+        explicit = candidate_weights if version == candidate_version else None
+        published = _relational_weights(source, explicit)
+        relational_weights[version] = published
+        relational_weights_status[version] = _relational_weights_status(source, explicit, published)
 
     return {
         "primary_metric": "paired_mean_log_probability_of_owner_pick",
+        "exam": {
+            "mode": exam_mode,
+            "candidate_version": candidate_version,
+            "settlement_design": settlement_design,
+            # V4-D3: a retrospective report may never be read as an exam
+            # result. The flag is what downstream tooling keys on; the note is
+            # what a human reads.
+            "gate_eligible": gate_eligible,
+            "clauses_met": clauses_met,
+            "d6_amendment": (
+                "relational_weights are keyed by the CANDIDATE artifact version, "
+                "not by the label-time stamp. D6's rule exists to stop a pick "
+                "being graded by a scorer fitted ON it; a candidate fit on the "
+                "pre-exam rows alone was not."
+            )
+            if exam_mode != EXAM_MODE_STAMP
+            else None,
+            "note": (
+                "TIER 1 — RETROSPECTIVE. These picks are the corpus the v4 "
+                "features were mined from and the ladder was designed against. "
+                "Measured optimism of the FIT channel alone, with zero new "
+                f"features: +{MEASURED_FIT_OPTIMISM_NLL} nats "
+                f"(+{MEASURED_FIT_OPTIMISM_CLEAR_TOP1 * 100:.1f} pp clear top-1). "
+                "passes is forced false and no number here may be cited as an "
+                "exam result. Its ONE power is to KILL a candidate and to SELECT "
+                "the single primary — the two uses contamination cannot corrupt, "
+                "since leakage biases toward passing."
+            )
+            if exam_mode == EXAM_MODE_RETROSPECTIVE
+            else None,
+            "measured_optimism": {
+                "nll_nats": MEASURED_FIT_OPTIMISM_NLL,
+                "clear_top1_pp": MEASURED_FIT_OPTIMISM_CLEAR_TOP1,
+            }
+            if exam_mode == EXAM_MODE_RETROSPECTIVE
+            else None,
+        },
+        "gate_eligible": gate_eligible,
         "n_fresh_picks": n,
         "n_gate_picks": len(gate_idx),
         "gate_subset": gate_subset,
@@ -570,37 +812,31 @@ def evaluate_gate(
         "by_position": by_position,
         "arms": arms,
         "clarity": clarity,
+        # V4-D6: diagnostic only — see ``clarity_by_position``.
+        "clarity_by_position": clarity_positions,
         "calibration": calibration,
         "anchoring_control": {
             "n_no_reveal": n_no_reveal,
             "fraction_no_reveal": no_reveal_fraction,
             "required_fraction": MIN_NO_REVEAL_FRACTION,
             "satisfied": control_satisfied,
-            "arms_divergent": divergent,
+            # Kept for continuity with the pre-V4 reports; ``divergence_status``
+            # is the field a reader should act on. On a single-arm set the KEY
+            # is what continuity needs — the VALUE is ``null``, never the
+            # vacuous ``false`` V4-D3 forbids, so a reader keying on the boolean
+            # cannot be handed the reassuring answer the third value denies.
+            "arms_divergent": (
+                None if divergence_status == DIVERGENCE_UNTESTABLE_SINGLE_ARM else divergent
+            ),
+            "divergence_status": divergence_status,
             "gate_subset": gate_subset,
         },
-        "relational_weights": {
-            version: {
-                name: float(w)
-                for name, w in zip(
-                    scorers_by_version[version].settlement.feature_names,
-                    scorers_by_version[version].settlement.weights,
-                    strict=True,
-                )
-                # D4's "relational feature weights published per refit". Since
-                # feature_version v3 the blocking half of denial lives ENTIRELY
-                # in ``opponent_best_margin`` (``adjacency_block`` was merged
-                # into it), which is what makes the published weight a single
-                # identified number rather than one of two collinear halves.
-                if name
-                in (
-                    "opponent_new_resources",
-                    "opponent_best_margin",
-                    "scarcity_starve",
-                )
-            }
-            for version in sorted({str(p["scorer_version"]) for p in picks})
-        },
+        "relational_weights": relational_weights,
+        # An empty ``relational_weights`` block has THREE causes and a committed
+        # report must say which: nothing was published, a source was published
+        # but carries no whitelisted column, or the numbers are simply there.
+        "relational_weights_status": relational_weights_status,
+        "relational_weights_note": candidate_weights_note,
         "kill_bar": {
             "metric": "picks_2_4_paired_log_probability",
             # ONE denominator basis. The counter and the metric must be read on
@@ -610,6 +846,8 @@ def evaluate_gate(
             # saw. Both n's are reported so the reading is checkable rather
             # than inferred.
             "subset": gate_subset,
+            # V4-D4: the counter counts picks graded HONESTLY.
+            "basis": KILL_BAR_BASIS_BY_MODE[exam_mode],
             "cumulative_fresh_picks": len(gate_idx),
             "n_picks_2_4": len(p24_idx),
             "n_all_fresh_picks": n,
@@ -650,3 +888,42 @@ def _wilson_dict(n_agree: int, n: int, alpha: float) -> _WilsonRow:
         return _WilsonRow(n=0, n_agree=0, rate=0.0, ci_lower=0.0, ci_upper=0.0)
     ci = wilson_interval(wins=n_agree, n=n, alpha=alpha)
     return _WilsonRow(n=n, n_agree=n_agree, rate=ci.point, ci_lower=ci.lower, ci_upper=ci.upper)
+
+
+# ``session_metadata`` / ``reveal_arm`` / ``scorer_version_of`` / ``fresh_exam_picks``
+# MOVED to :mod:`catan_rl.setup_phase.corpus` (V4-D2), which the fit side also
+# reads. They are re-exported here because every existing caller — the CLI, the
+# eval script, two test modules — imports them from this module, and a spec
+# slice about grading protocol has no business breaking those imports.
+__all__ = [
+    "CLEAR_TOP1_BAR",
+    "CLEAR_TOP1_CI_FLOOR",
+    "EXAM_MODES",
+    "EXAM_MODE_BLIND_FORWARD",
+    "EXAM_MODE_RETROSPECTIVE",
+    "EXAM_MODE_STAMP",
+    "KILL_BAR_PICKS",
+    "MEASURED_FIT_OPTIMISM_CLEAR_TOP1",
+    "MEASURED_FIT_OPTIMISM_NLL",
+    "MIN_CLEAR_PICKS",
+    "MIN_FRESH_PICKS",
+    "MIN_NO_REVEAL_FRACTION",
+    "RELATIONAL_WEIGHTS_FROM_CANDIDATE",
+    "RELATIONAL_WEIGHTS_FROM_SCORER",
+    "RELATIONAL_WEIGHTS_NONE_IN_DESIGN",
+    "RELATIONAL_WEIGHTS_UNPUBLISHED",
+    "RELATIONAL_WEIGHT_NAMES",
+    "GateError",
+    "PairedDifference",
+    "SessionMeta",
+    "clarity_by_position",
+    "clarity_report",
+    "evaluate_gate",
+    "fresh_exam_picks",
+    "paired_binary_difference",
+    "paired_mean_difference",
+    "pick_clarity_of",
+    "reveal_arm",
+    "scorer_version_of",
+    "session_metadata",
+]

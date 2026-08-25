@@ -1,0 +1,681 @@
+{
+  "feature_version": "v3",
+  "kind": "pooled_per_position",
+  "provenance": {
+    "corpus": "pre-exam",
+    "duplicate_policy": "first-labeled",
+    "family_decision": "runs/analysis/v4_family_decision.json",
+    "fit_date": "2026-08-25T01:09:30Z",
+    "fit_metrics": {
+      "candidate": "L1_partially_pooled_per_position",
+      "dropped_because": "n_hexes_x_second is identically zero at positions 1-2 and byte-identical to n_adjacent_hexes at positions 3-4; per-position weights carry its entire content natively. Keeping it would publish an arbitrary split of one weight across two columns as if it were identified.",
+      "dropped_columns": [
+        "n_hexes_x_second"
+      ],
+      "l2": 0.001,
+      "l2_deviation": 0.003,
+      "n_labels": 272,
+      "n_settlement_features": 21,
+      "selection": {
+        "criterion": "grouped_cv_nll_on_game_seed",
+        "cv_nll": 1.6662924907372951,
+        "grid": [
+          {
+            "cv_nll": 2.2117510207961715,
+            "l2_deviation": 0.003,
+            "temperature": 0.5
+          },
+          {
+            "cv_nll": 1.8409382936780614,
+            "l2_deviation": 0.003,
+            "temperature": 0.7
+          },
+          {
+            "cv_nll": 1.7242336340435696,
+            "l2_deviation": 0.003,
+            "temperature": 0.85
+          },
+          {
+            "cv_nll": 1.6747127119193426,
+            "l2_deviation": 0.003,
+            "temperature": 1.0
+          },
+          {
+            "cv_nll": 1.6662924907372951,
+            "l2_deviation": 0.003,
+            "temperature": 1.2
+          },
+          {
+            "cv_nll": 1.7155699638006539,
+            "l2_deviation": 0.003,
+            "temperature": 1.5
+          },
+          {
+            "cv_nll": 1.8576488231554666,
+            "l2_deviation": 0.003,
+            "temperature": 2.0
+          },
+          {
+            "cv_nll": 2.153293768876002,
+            "l2_deviation": 0.01,
+            "temperature": 0.5
+          },
+          {
+            "cv_nll": 1.8088297622765865,
+            "l2_deviation": 0.01,
+            "temperature": 0.7
+          },
+          {
+            "cv_nll": 1.7057976684912877,
+            "l2_deviation": 0.01,
+            "temperature": 0.85
+          },
+          {
+            "cv_nll": 1.667014965211214,
+            "l2_deviation": 0.01,
+            "temperature": 1.0
+          },
+          {
+            "cv_nll": 1.66984827108551,
+            "l2_deviation": 0.01,
+            "temperature": 1.2
+          },
+          {
+            "cv_nll": 1.7315960981919594,
+            "l2_deviation": 0.01,
+            "temperature": 1.5
+          },
+          {
+            "cv_nll": 1.8870868191209227,
+            "l2_deviation": 0.01,
+            "temperature": 2.0
+          },
+          {
+            "cv_nll": 2.119721256005814,
+            "l2_deviation": 0.03,
+            "temperature": 0.5
+          },
+          {
+            "cv_nll": 1.7968495947949885,
+            "l2_deviation": 0.03,
+            "temperature": 0.7
+          },
+          {
+            "cv_nll": 1.705530597216074,
+            "l2_deviation": 0.03,
+            "temperature": 0.85
+          },
+          {
+            "cv_nll": 1.6760591135246328,
+            "l2_deviation": 0.03,
+            "temperature": 1.0
+          },
+          {
+            "cv_nll": 1.6886096478262353,
+            "l2_deviation": 0.03,
+            "temperature": 1.2
+          },
+          {
+            "cv_nll": 1.760833157940876,
+            "l2_deviation": 0.03,
+            "temperature": 1.5
+          },
+          {
+            "cv_nll": 1.9267896079905593,
+            "l2_deviation": 0.03,
+            "temperature": 2.0
+          },
+          {
+            "cv_nll": 2.141176223120748,
+            "l2_deviation": 0.1,
+            "temperature": 0.5
+          },
+          {
+            "cv_nll": 1.8244728928136875,
+            "l2_deviation": 0.1,
+            "temperature": 0.7
+          },
+          {
+            "cv_nll": 1.73786105741926,
+            "l2_deviation": 0.1,
+            "temperature": 0.85
+          },
+          {
+            "cv_nll": 1.7126326567240155,
+            "l2_deviation": 0.1,
+            "temperature": 1.0
+          },
+          {
+            "cv_nll": 1.7298966622563274,
+            "l2_deviation": 0.1,
+            "temperature": 1.2
+          },
+          {
+            "cv_nll": 1.807219569465493,
+            "l2_deviation": 0.1,
+            "temperature": 1.5
+          },
+          {
+            "cv_nll": 1.9776511302140785,
+            "l2_deviation": 0.1,
+            "temperature": 2.0
+          },
+          {
+            "cv_nll": 2.2060066532410767,
+            "l2_deviation": 0.3,
+            "temperature": 0.5
+          },
+          {
+            "cv_nll": 1.8769405455086794,
+            "l2_deviation": 0.3,
+            "temperature": 0.7
+          },
+          {
+            "cv_nll": 1.7859051585822578,
+            "l2_deviation": 0.3,
+            "temperature": 0.85
+          },
+          {
+            "cv_nll": 1.7580732992090744,
+            "l2_deviation": 0.3,
+            "temperature": 1.0
+          },
+          {
+            "cv_nll": 1.7732086723508997,
+            "l2_deviation": 0.3,
+            "temperature": 1.2
+          },
+          {
+            "cv_nll": 1.8484933127971297,
+            "l2_deviation": 0.3,
+            "temperature": 1.5
+          },
+          {
+            "cv_nll": 2.0163594265072797,
+            "l2_deviation": 0.3,
+            "temperature": 2.0
+          }
+        ],
+        "k": 5,
+        "l2_deviation_boundary": true,
+        "l2_deviation_grid": [
+          0.003,
+          0.01,
+          0.03,
+          0.1,
+          0.3
+        ],
+        "temperature_boundary": false,
+        "temperature_grid": [
+          0.5,
+          0.7,
+          0.85,
+          1.0,
+          1.2,
+          1.5,
+          2.0
+        ]
+      },
+      "settlement": {
+        "agreement": 0.5625,
+        "by_position": {
+          "1": {
+            "agreement": 0.6470588235294118,
+            "n": 68
+          },
+          "2": {
+            "agreement": 0.5,
+            "n": 68
+          },
+          "3": {
+            "agreement": 0.5882352941176471,
+            "n": 68
+          },
+          "4": {
+            "agreement": 0.5147058823529411,
+            "n": 68
+          }
+        },
+        "nll": 1.4728821870708142,
+        "shared_weights": {
+          "adjacent_to_own_prior": -0.18443219677307238,
+          "engine_pips_after": 1.3841429739784394,
+          "expansion_value": -0.32005495641251386,
+          "grant_wood_and_brick": -0.09221347943840524,
+          "n_adjacent_hexes": 0.7304269595387344,
+          "n_distinct_resources": -0.21743122755740601,
+          "n_new_resources": -0.3240384073577025,
+          "new_coverage_pips_builders": 3.0819051296061506,
+          "new_coverage_pips_builders_x_engine_pips_after": -1.3561747850570236,
+          "new_coverage_pips_engine": 2.1364613184933385,
+          "opponent_best_margin": 0.4501924770904307,
+          "opponent_new_resources": 0.048408413320561464,
+          "pips_brick": 0.9417265291476777,
+          "pips_ore": 1.191124421957284,
+          "pips_sheep": 1.0718000762515798,
+          "pips_wheat": 1.406822714976326,
+          "pips_wood": 1.1291820811790998,
+          "port_2to1_matched": 0.08036856435325859,
+          "port_3to1": 0.23691858355754314,
+          "port_any": -0.27808539993866915,
+          "scarcity_starve": 0.36584611563904695
+        },
+        "shared_weights_caveat": "shared_weights is the POOLED component w only. No draft position scores with it: the effective head at position p is (w + delta_p) / T, published per position under settlement.weights.",
+        "weights": {
+          "1": {
+            "adjacent_to_own_prior": -0.15369349731089169,
+            "engine_pips_after": 1.5190692752982005,
+            "expansion_value": -0.29649840946486583,
+            "grant_wood_and_brick": 0.04705412523388045,
+            "n_adjacent_hexes": 0.6828001055906456,
+            "n_distinct_resources": -0.5916152997750732,
+            "n_new_resources": -0.6316439723898714,
+            "new_coverage_pips_builders": 2.671283271546857,
+            "new_coverage_pips_builders_x_engine_pips_after": -1.1746468729127888,
+            "new_coverage_pips_engine": 2.031092375713925,
+            "opponent_best_margin": 0.779273684765768,
+            "opponent_new_resources": -0.31654099207488523,
+            "pips_brick": 1.0195025425577053,
+            "pips_ore": 1.3159867202176077,
+            "pips_sheep": 1.1994281803051419,
+            "pips_wheat": 1.5113757545811384,
+            "pips_wood": 1.0005762639272209,
+            "port_2to1_matched": 0.04762976436349538,
+            "port_3to1": 0.16663115782935872,
+            "port_any": -0.28014818329886915,
+            "scarcity_starve": 0.6002457818068374
+          },
+          "2": {
+            "adjacent_to_own_prior": -0.15369349731089085,
+            "engine_pips_after": 0.9952327982908904,
+            "expansion_value": -0.5184818515058793,
+            "grant_wood_and_brick": -0.7608431460345071,
+            "n_adjacent_hexes": 0.9441178265418398,
+            "n_distinct_resources": -0.5137527084683157,
+            "n_new_resources": -0.5630414042940945,
+            "new_coverage_pips_builders": 2.0075139454904605,
+            "new_coverage_pips_builders_x_engine_pips_after": -1.246573354604285,
+            "new_coverage_pips_engine": 2.0922706412122767,
+            "opponent_best_margin": 0.4210197540665909,
+            "opponent_new_resources": -0.11950865961115091,
+            "pips_brick": 0.8364760900722109,
+            "pips_ore": 0.9435590661733614,
+            "pips_sheep": 0.7845310350244987,
+            "pips_wheat": 0.9221595387019244,
+            "pips_wood": 1.1217970138398887,
+            "port_2to1_matched": 0.022405873457521062,
+            "port_3to1": 0.08882868731443455,
+            "port_any": -0.39752202247131607,
+            "scarcity_starve": 0.15762923035739712
+          },
+          "3": {
+            "adjacent_to_own_prior": -0.1424908468474268,
+            "engine_pips_after": 1.3341605095732743,
+            "expansion_value": 0.0887941431354379,
+            "grant_wood_and_brick": 0.13421761332483295,
+            "n_adjacent_hexes": 0.2874155632484617,
+            "n_distinct_resources": 0.22684248199594462,
+            "n_new_resources": 0.2759199229260152,
+            "new_coverage_pips_builders": 3.444968645692299,
+            "new_coverage_pips_builders_x_engine_pips_after": -1.610374066905499,
+            "new_coverage_pips_engine": 1.7735886644512688,
+            "opponent_best_margin": 0.4770597483823332,
+            "opponent_new_resources": 0.560437641145353,
+            "pips_brick": 0.960864934684413,
+            "pips_ore": 1.1948966634102463,
+            "pips_sheep": 1.0060088030804142,
+            "pips_wheat": 1.3452706718584724,
+            "pips_wood": 1.0716787444589702,
+            "port_2to1_matched": 0.3787282174277923,
+            "port_3to1": 0.06298184765809357,
+            "port_any": -0.17555479564595244,
+            "scarcity_starve": 0.3502807052432531
+          },
+          "4": {
+            "adjacent_to_own_prior": -0.21612731627158258,
+            "engine_pips_after": 1.1498610086895953,
+            "expansion_value": -0.42956787506210636,
+            "grant_wood_and_brick": 0.24657832603439253,
+            "n_adjacent_hexes": 0.7233190032087269,
+            "n_distinct_resources": 0.09335737138849684,
+            "n_new_resources": -0.25137311843408294,
+            "new_coverage_pips_builders": 3.0053358359899103,
+            "new_coverage_pips_builders_x_engine_pips_after": -0.8657034538918011,
+            "new_coverage_pips_engine": 1.8180469928239928,
+            "opponent_best_margin": -0.05166962538217269,
+            "opponent_new_resources": 0.05042015412908184,
+            "pips_brick": 0.583836672092896,
+            "pips_ore": 0.8468309616170082,
+            "pips_sheep": 0.8804168330833434,
+            "pips_wheat": 1.3013756041503504,
+            "pips_wood": 0.8835508402404152,
+            "port_2to1_matched": -0.15854402526581415,
+            "port_3to1": 0.5370976641260611,
+            "port_any": -0.15097239422845338,
+            "scarcity_starve": 0.21295523790288176
+          }
+        }
+      },
+      "temperature": 1.2
+    },
+    "git_sha": "68f88ba9399df3db8a501858ea14852f96fad046-dirty",
+    "labels_path": "/Users/benjaminli/my_projects/catan_rl_v2/data/labels/setup/v1/scenarios.jsonl",
+    "ladder_rung": 2,
+    "n_fit_rows": 272,
+    "overwrite": true,
+    "primary": "L2_v4_features",
+    "selected_by": "retrospective_paired_mean_log_probability_vs_u500",
+    "settlement_design": [
+      "pips_wood",
+      "pips_brick",
+      "pips_wheat",
+      "pips_ore",
+      "pips_sheep",
+      "n_distinct_resources",
+      "n_new_resources",
+      "n_adjacent_hexes",
+      "n_hexes_x_second",
+      "port_any",
+      "port_2to1_matched",
+      "port_3to1",
+      "expansion_value",
+      "opponent_new_resources",
+      "opponent_best_margin",
+      "scarcity_starve",
+      "new_coverage_pips_builders",
+      "new_coverage_pips_engine",
+      "engine_pips_after",
+      "new_coverage_pips_builders_x_engine_pips_after",
+      "adjacent_to_own_prior",
+      "grant_wood_and_brick"
+    ],
+    "settlement_design_name": "v4",
+    "spec": "setup-scorer-v4-and-deciding-exam",
+    "tier_2_status": "NOT RUN \u2014 this artifact has not been certified"
+  },
+  "settlement": {
+    "by_position": {
+      "1": {
+        "adjacent_to_own_prior": -0.15369349731089169,
+        "engine_pips_after": 1.5190692752982005,
+        "expansion_value": -0.29649840946486583,
+        "grant_wood_and_brick": 0.04705412523388045,
+        "n_adjacent_hexes": 0.6828001055906456,
+        "n_distinct_resources": -0.5916152997750732,
+        "n_new_resources": -0.6316439723898714,
+        "new_coverage_pips_builders": 2.671283271546857,
+        "new_coverage_pips_builders_x_engine_pips_after": -1.1746468729127888,
+        "new_coverage_pips_engine": 2.031092375713925,
+        "opponent_best_margin": 0.779273684765768,
+        "opponent_new_resources": -0.31654099207488523,
+        "pips_brick": 1.0195025425577053,
+        "pips_ore": 1.3159867202176077,
+        "pips_sheep": 1.1994281803051419,
+        "pips_wheat": 1.5113757545811384,
+        "pips_wood": 1.0005762639272209,
+        "port_2to1_matched": 0.04762976436349538,
+        "port_3to1": 0.16663115782935872,
+        "port_any": -0.28014818329886915,
+        "scarcity_starve": 0.6002457818068374
+      },
+      "2": {
+        "adjacent_to_own_prior": -0.15369349731089085,
+        "engine_pips_after": 0.9952327982908904,
+        "expansion_value": -0.5184818515058793,
+        "grant_wood_and_brick": -0.7608431460345071,
+        "n_adjacent_hexes": 0.9441178265418398,
+        "n_distinct_resources": -0.5137527084683157,
+        "n_new_resources": -0.5630414042940945,
+        "new_coverage_pips_builders": 2.0075139454904605,
+        "new_coverage_pips_builders_x_engine_pips_after": -1.246573354604285,
+        "new_coverage_pips_engine": 2.0922706412122767,
+        "opponent_best_margin": 0.4210197540665909,
+        "opponent_new_resources": -0.11950865961115091,
+        "pips_brick": 0.8364760900722109,
+        "pips_ore": 0.9435590661733614,
+        "pips_sheep": 0.7845310350244987,
+        "pips_wheat": 0.9221595387019244,
+        "pips_wood": 1.1217970138398887,
+        "port_2to1_matched": 0.022405873457521062,
+        "port_3to1": 0.08882868731443455,
+        "port_any": -0.39752202247131607,
+        "scarcity_starve": 0.15762923035739712
+      },
+      "3": {
+        "adjacent_to_own_prior": -0.1424908468474268,
+        "engine_pips_after": 1.3341605095732743,
+        "expansion_value": 0.0887941431354379,
+        "grant_wood_and_brick": 0.13421761332483295,
+        "n_adjacent_hexes": 0.2874155632484617,
+        "n_distinct_resources": 0.22684248199594462,
+        "n_new_resources": 0.2759199229260152,
+        "new_coverage_pips_builders": 3.444968645692299,
+        "new_coverage_pips_builders_x_engine_pips_after": -1.610374066905499,
+        "new_coverage_pips_engine": 1.7735886644512688,
+        "opponent_best_margin": 0.4770597483823332,
+        "opponent_new_resources": 0.560437641145353,
+        "pips_brick": 0.960864934684413,
+        "pips_ore": 1.1948966634102463,
+        "pips_sheep": 1.0060088030804142,
+        "pips_wheat": 1.3452706718584724,
+        "pips_wood": 1.0716787444589702,
+        "port_2to1_matched": 0.3787282174277923,
+        "port_3to1": 0.06298184765809357,
+        "port_any": -0.17555479564595244,
+        "scarcity_starve": 0.3502807052432531
+      },
+      "4": {
+        "adjacent_to_own_prior": -0.21612731627158258,
+        "engine_pips_after": 1.1498610086895953,
+        "expansion_value": -0.42956787506210636,
+        "grant_wood_and_brick": 0.24657832603439253,
+        "n_adjacent_hexes": 0.7233190032087269,
+        "n_distinct_resources": 0.09335737138849684,
+        "n_new_resources": -0.25137311843408294,
+        "new_coverage_pips_builders": 3.0053358359899103,
+        "new_coverage_pips_builders_x_engine_pips_after": -0.8657034538918011,
+        "new_coverage_pips_engine": 1.8180469928239928,
+        "opponent_best_margin": -0.05166962538217269,
+        "opponent_new_resources": 0.05042015412908184,
+        "pips_brick": 0.583836672092896,
+        "pips_ore": 0.8468309616170082,
+        "pips_sheep": 0.8804168330833434,
+        "pips_wheat": 1.3013756041503504,
+        "pips_wood": 0.8835508402404152,
+        "port_2to1_matched": -0.15854402526581415,
+        "port_3to1": 0.5370976641260611,
+        "port_any": -0.15097239422845338,
+        "scarcity_starve": 0.21295523790288176
+      }
+    },
+    "deviations": {
+      "1": [
+        0.0715094355335653,
+        0.28167652192156867,
+        0.40682819052103997,
+        0.388059642303845,
+        0.3675137401145904,
+        -0.49250713217268177,
+        -0.43393435951014314,
+        0.08893316717004027,
+        -0.05809242001997377,
+        -0.02321284711706415,
+        -0.0369611941623127,
+        -0.03574313494532509,
+        -0.4282576038104237,
+        0.4849359446284908,
+        0.354448822529158,
+        0.12363479625007756,
+        0.300849532363371,
+        0.438740156379401,
+        -0.05340146243832284,
+        2.3469136367167044e-15,
+        0.14867842971906178
+      ],
+      "2": [
+        0.21697433542876648,
+        0.06204477893897521,
+        -0.3002312685340168,
+        -0.058853542549250515,
+        -0.1303628342221813,
+        -0.3990720226045728,
+        -0.35161127779521095,
+        0.40251443231147344,
+        -0.19894102702691016,
+        -0.05348151620423332,
+        -0.1303241587802217,
+        -0.3021232653945413,
+        -0.19181880485394256,
+        0.05503122778947843,
+        -0.1766910392101704,
+        -0.6728883950175981,
+        0.3742634509613936,
+        -0.189863616029371,
+        -0.13971324046811837,
+        3.3537632549125797e-15,
+        -0.8207982958030032
+      ],
+      "3": [
+        0.15683241217166435,
+        0.21131139247361785,
+        0.2075020912538408,
+        0.24275157413501133,
+        0.13541048744491718,
+        0.48964220595253954,
+        0.6551423148689207,
+        -0.3855282836405804,
+        0.0674196451635262,
+        0.37410529656009217,
+        -0.16134036636783086,
+        0.42660792817503934,
+        0.6241167560538621,
+        0.12227922096836909,
+        0.054490730652856756,
+        1.052057245224608,
+        -0.008154921151816144,
+        0.21684963750948966,
+        -0.5762740952295752,
+        0.013443180556160228,
+        0.2532746154282048
+      ],
+      "4": [
+        -0.0689210728906015,
+        -0.2411225226362025,
+        0.15482801000409452,
+        -0.1749272680168742,
+        -0.015299876551567618,
+        0.3294600732236022,
+        0.022390665236803,
+        0.1375558443117379,
+        0.09691852686452512,
+        -0.27062139467223556,
+        0.4075986133937301,
+        -0.19542649366201378,
+        0.012095771634336743,
+        -0.5121960275490379,
+        -0.11029983015558885,
+        0.5244978735817419,
+        0.04519507289545289,
+        -0.004309763550925065,
+        0.31733064038686226,
+        -0.07492058275282673,
+        0.38810747067967627
+      ]
+    },
+    "feature_names": [
+      "pips_wood",
+      "pips_brick",
+      "pips_wheat",
+      "pips_ore",
+      "pips_sheep",
+      "n_distinct_resources",
+      "n_new_resources",
+      "n_adjacent_hexes",
+      "port_any",
+      "port_2to1_matched",
+      "port_3to1",
+      "expansion_value",
+      "opponent_new_resources",
+      "opponent_best_margin",
+      "scarcity_starve",
+      "new_coverage_pips_builders",
+      "new_coverage_pips_engine",
+      "engine_pips_after",
+      "new_coverage_pips_builders_x_engine_pips_after",
+      "adjacent_to_own_prior",
+      "grant_wood_and_brick"
+    ],
+    "mean": [
+      1.3654241939172194,
+      0.9993901974235841,
+      1.297964783901212,
+      0.9331503925604085,
+      1.4606296211601495,
+      1.7042457504382955,
+      1.3260157024163428,
+      2.025535482887415,
+      0.36290875828950375,
+      0.08964097873313515,
+      0.16136900678405366,
+      10.945880021343088,
+      0.9719490814848692,
+      -5.751543562771553,
+      0.20451253906547756,
+      1.4842594709962649,
+      1.9673755621617501,
+      7.480143303605458,
+      9.099092918667582,
+      0.05434865462306578,
+      0.0920801890387987
+    ],
+    "scale": [
+      2.0463445982978805,
+      1.7698165334014184,
+      2.0264704508020697,
+      1.7313327202933941,
+      2.189536669827231,
+      0.7752396614207298,
+      0.8798820698255335,
+      0.8778792473670566,
+      0.48083884144926803,
+      0.2856667178109847,
+      0.36787096981629536,
+      2.6698968756416397,
+      0.8915453199636483,
+      3.0984214418428837,
+      0.40334496455325813,
+      1.6534616661479924,
+      1.9511535780478269,
+      5.244495387024026,
+      14.690986234623779,
+      0.22670438540912366,
+      0.2891391150041409
+    ],
+    "shared": [
+      1.1291820811790998,
+      0.9417265291476777,
+      1.406822714976326,
+      1.191124421957284,
+      1.0718000762515798,
+      -0.21743122755740601,
+      -0.3240384073577025,
+      0.7304269595387344,
+      -0.27808539993866915,
+      0.08036856435325859,
+      0.23691858355754314,
+      -0.32005495641251386,
+      0.048408413320561464,
+      0.4501924770904307,
+      0.36584611563904695,
+      3.0819051296061506,
+      2.1364613184933385,
+      1.3841429739784394,
+      -1.3561747850570236,
+      -0.18443219677307238,
+      -0.09221347943840524
+    ],
+    "temperature": 1.2
+  },
+  "settlement_design": "v4",
+  "version": "v2"
+}

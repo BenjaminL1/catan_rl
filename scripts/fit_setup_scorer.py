@@ -49,6 +49,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 from catan_rl.labeling.store import load_scenarios
+from catan_rl.setup_phase.corpus import CORPUS_ALL, CORPUS_CHOICES, select_corpus, session_metadata
 from catan_rl.setup_phase.fit import DUPLICATE_POLICIES, fit_scorer
 from catan_rl.setup_phase.scorer import save_weights
 from catan_rl.setup_phase.scorer_features import PILOT_FEATURE_NAMES
@@ -91,6 +92,17 @@ def main() -> int:
         help="Fit the 2026-08-15 pilot's 10-feature subset instead of the full block.",
     )
     parser.add_argument(
+        "--corpus",
+        choices=CORPUS_CHOICES,
+        default=CORPUS_ALL,
+        help=(
+            "Which rows to fit on. 'all' (default) is every non-replay row and "
+            "reproduces every pre-V4 invocation. 'pre-exam' drops the fresh D4 "
+            "exam picks as well, which is what V4-D2 binds ladder candidates to "
+            "so that grading on those picks is out-of-sample in the fit channel."
+        ),
+    )
+    parser.add_argument(
         "--on-duplicate",
         choices=DUPLICATE_POLICIES,
         default="refuse",
@@ -108,6 +120,11 @@ def main() -> int:
     args = parser.parse_args()
 
     rows = load_scenarios(args.labels)
+    # The reveal arm and the label-time scorer version live in the session
+    # manifests, not on the rows, so the pre-exam selector needs the join.
+    meta = session_metadata(args.labels.parent)
+    n_all = len(rows)
+    rows = select_corpus(rows, args.corpus, meta)
     result = fit_scorer(
         rows,
         version=args.version,
@@ -126,6 +143,9 @@ def main() -> int:
             "iters": args.iters,
             "lr": args.lr,
             "duplicate_policy": args.on_duplicate,
+            "corpus": args.corpus,
+            "n_rows_before_corpus_selection": n_all,
+            "n_rows_after_corpus_selection": len(rows),
             "pilot_features": bool(args.pilot_features),
             "overwrite": bool(args.overwrite),
         },
