@@ -157,3 +157,43 @@ failed clause is an agreement metric. Rejected by the owner's "focus on improvin
 first", and by the annotations documenting SYSTEMATIC teacher bias (OWS, plow, no-wheat) that a
 corpus would encode at scale — but recorded here as the road not taken, re-openable if the
 ladder stalls.
+
+## Amendment A1 (2026-08-25) — post-FAIL adjudications, owner-ratified
+
+The first /dev-loop run against this spec ended **FAIL** (nothing landed; all work sits
+uncommitted on `feat/setup-scorer-v4-and-deciding-exam`). Tier-1 retrospective screens
+(kill/select only, per V4-D3): L0 44.8% clear / CV-NLL 1.972 → L1 50.0% / 1.871 →
+**L2 65.5% (38/58) / 1.666 — SELECTED PRIMARY**, frozen as
+`data/setup_phase/scorer_weights_v2.json` (file sha256
+9e07739b232155bbccd93fc0fa11ea645060cd26042ccde7b7e4ef8a23349584, verified 2026-08-25;
+re-frozen once via the freeze script's overwrite hatch during the run's fix passes,
+fit_date 2026-08-25T01:09:30Z — legitimate while `tier_2_status` reads NOT RUN, since no
+pick has been graded against any earlier sha); L3 draft-search 25.9%, killed. The owner adjudicated
+the three questions the FAIL left open:
+
+1. **L3 temperature — refit properly.** The implementer fit L3's root softmax temperature
+   IN-SAMPLE, violating V4-D1's fitted-temperature parity clause, and
+   `docs/plans/v2/setup_strength_roadmap.md` claims a grouped-CV fit that does not exist.
+   The L3 kill verdict is **VOID until** the temperature is refit by grouped CV (folds
+   grouped by `game_seed`, the same protocol every rung gets) and the screen re-run; the
+   false doc claim is corrected in the same change. If the refit flips the family decision,
+   the selection record is regenerated and the run STOPS for owner review before any
+   refreeze — the frozen v2 artifact is not replaced by an implementer decision.
+2. **Version axis — the `settlement_design` dispatch is RATIFIED** (supersedes V4-D3's
+   sentence "`feature_version` bumps only if L2/L3 wins selection"). `FEATURE_VERSION`
+   stays the base-design tag; each artifact names its settlement design; v1 and v2 both
+   load at HEAD, pinned by test — AC4 strengthened, not weakened: both artifacts stay
+   loadable indefinitely, not merely until the next bump. Ratification is conditional on
+   scrubbing every comment or doc line that presents the deviation as having been
+   spec-conformant when written — the deviation was real and is legalized HERE, not
+   retroactively denied.
+3. **Tier-2 path — iterate first.** The deciding session (V4-D3 Tier 2) is DEFERRED behind
+   one owner iteration round over the L2 primary's clear-miss boards. Owner's stated reason,
+   recorded verbatim in intent: *"some of the picks I felt were obvious at the time I had
+   second thoughts on"* — the clear tags themselves carry noise, so each reviewed miss
+   resolves to exactly one of (a) a miss-class annotation → v5 feature candidate, (b) a
+   concession (the formula's pick was right), or (c) a clarity re-adjudication
+   (clear → close). All three land as owner-authored entries in `annotations.jsonl`;
+   **original label rows are never mutated** (the Non-goals stand), and any re-scored
+   effective clear rate is a REPORT overlaying annotations, never an edit to the store.
+   No pass bar changes; the false-pass sizing of Tier 2 is unchanged.
