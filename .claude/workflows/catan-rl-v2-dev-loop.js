@@ -926,13 +926,17 @@ const brief = await agent(
   { label: 'report', phase: 'Report', schema: BRIEF_SCHEMA, ...route('report') },
 );
 
-// ---------------- 6b. Emit attestation record (redacted; committed only if landed) ----
-// The evidence spine's durable track record: one redacted record per run, ALWAYS —
-// including dry runs (owner decision: dry runs emit too, locally, uncommitted, under a
-// dry-run-specific directory — `attestationFrom` routes the path via `evidence.dryRun`).
-// The redaction (constitution rule 7) runs HERE in pure JS; the agent below only fills the
-// three runtime tokens (ts/base/head shas) and writes the bytes — fs/Date/git are
-// forbidden in this workflow context, so the write is delegated to a worktree agent.
+// ---------------- 6b. Attestation record → run journal (owner-approved, 2026-08-25) ----
+// The record is still BUILT here (pure JS, redacted, same `attestationFrom`) and now
+// derives to the RUN JOURNAL: it is part of the workflow's return value below, which the
+// harness persists per-run. The former agent-mediated file write is removed — record
+// bytes are never model-authored. No `history/` file is emitted and nothing is committed;
+// if file records are wanted back, a deterministic out-of-band script can materialize
+// them FROM journals. The three runtime stamps stay as placeholder tokens (fs/Date/git
+// are unavailable in this context — filling them was the old write step's job); run
+// identity comes from the journal's own metadata and the `land` result's real shas.
+// Records under `history/` from before this change remain valid as-is.
+let attestation = null;
 {
   // roots the redactor strips to `%REPO%`: the worktree, and the repo root derived from
   // the standard `<parent>/.<repo>-veriloop/<slug>` worktree layout. Any absolute path
@@ -941,27 +945,13 @@ const brief = await agent(
   const mi = ctx.wt.indexOf(marker);
   const repoRootGuess = mi >= 0 ? `${ctx.wt.slice(0, mi)}/${VERILOOP.repoName}` : null;
   const roots = [ctx.wt, repoRootGuess].filter(Boolean);
-  const att = attestationFrom(
+  attestation = attestationFrom(
     evidence,
     ctx,
     { ts: '__VERILOOP_TS__', baseSha: '__VERILOOP_BASE_SHA__', headSha: '__VERILOOP_HEAD_SHA__' },
     roots,
   );
-  const landedNow = !dryRun && !!(land && land.pushed);
-  await agent(
-    `${RESOLVE}\n${wt(ctx.wt)}\n` +
-      `Write this run's ATTESTATION RECORD. The JSON is ALREADY REDACTED and final — do NOT edit, reformat, re-key, or add fields; only substitute the three runtime tokens and write the exact bytes.\n` +
-      `Steps (run in the worktree):\n` +
-      `1. Compute: \`ts=$(date -u +%Y-%m-%dT%H-%M-%SZ)\`; \`headSha=$(git rev-parse HEAD)\`; \`baseSha=$(git rev-parse ${ctx.baseBranch})\`.\n` +
-      `2. In the JSON below, replace every \`__VERILOOP_TS__\` with $ts, \`__VERILOOP_HEAD_SHA__\` with $headSha, \`__VERILOOP_BASE_SHA__\` with $baseSha. Change NOTHING else. The JSON already contains the inert sentinel \`%REPO%\` wherever an absolute root was redacted — leave it exactly as-is, do NOT substitute it with a real path.\n` +
-      `3. Target path: \`$REPO/${att.relPath}\`, with its own \`__VERILOOP_TS__\` token substituted the same way. \`mkdir -p\` its parent directory and write the result there (exactly one file). The write MUST be non-interpolating (a single-quoted heredoc, e.g. \`cat > path <<'EOF'\`, or a file-write tool) so the shell's own \`$REPO\` variable can never re-expand the \`%REPO%\` sentinel back into a real path. Verify the file parses as JSON.\n` +
-      (landedNow
-        ? `4. This run LANDED — commit the record on branch \`${ctx.branch}\` with a conventional message (e.g. \`chore(veriloop): attestation record for ${ctx.branch}\`), NO AI co-author trailer, then \`git push\`. Leave \`git status\` clean.\n`
-        : `4. This run did NOT land (or is a dry run) — do NOT commit or push. Leave the record in the worktree for owner triage.\n`) +
-      `HARD LIMITS: never stage or echo \`.env*\`; never add an absolute path or the literal \`$REPO\` back into the record; the record is runtime output — do NOT add it to the manifest's emitted_files.\n\n` +
-      `RECORD JSON (write verbatim, tokens substituted):\n${att.json}`,
-    { label: 'emit-attestation', phase: 'Report', ...route('land') },
-  );
+  log(`attestation: derived to run journal (${attestation.relPath} not emitted as a file)`);
 }
 
 const GROUPS = ['plan', 'implement', 'review', 'checks', 'fix', 'land', 'report'];
