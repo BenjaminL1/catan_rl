@@ -166,6 +166,9 @@ uncommitted on `feat/setup-scorer-v4-and-deciding-exam`). Tier-1 retrospective s
 **L2 65.5% (38/58) / 1.666 — SELECTED PRIMARY**, frozen as
 `data/setup_phase/scorer_weights_v2.json` (file sha256
 9e07739b232155bbccd93fc0fa11ea645060cd26042ccde7b7e4ef8a23349584, verified 2026-08-25;
+committed at a199ef9 as fcf07666706d61c9b6f96906d38959766bc9915dec80544af7fda3b13477b214
+— the pre-commit end-of-file hook appended one trailing newline at commit time; stripping
+it reproduces 9e07739b… exactly, so the weights are byte-identical;
 re-frozen once via the freeze script's overwrite hatch during the run's fix passes,
 fit_date 2026-08-25T01:09:30Z — legitimate while `tier_2_status` reads NOT RUN, since no
 pick has been graded against any earlier sha); L3 draft-search 25.9%, killed. The owner adjudicated
