@@ -354,7 +354,7 @@ class TestSpaceOnlyDismissal:
 
 
 # ---------------------------------------------------------------------------
-# V4 step A4: the replay post-submit notice
+# V4-D0's replay clause: the replay post-submit notice
 # ---------------------------------------------------------------------------
 def _replay_state(tmp_path: Path, scorer) -> tuple[LabelingUIState, LabelingSession]:
     """A ``--replay-boards`` session whose FIRST board is a replay.

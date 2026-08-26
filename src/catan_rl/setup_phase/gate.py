@@ -199,11 +199,13 @@ MEASURED_FIT_OPTIMISM_CLEAR_TOP1: float = 0.035
 """The same measurement's clear-pick top-1 optimism: +3.5 percentage points."""
 
 DIVERGENCE_UNTESTABLE_SINGLE_ARM: str = "untestable_single_arm"
-"""What the report says when only ONE D3 arm is present.
+"""What the report says when the two D3 arms could not be COMPARED.
 
-A bare ``arms_divergent: false`` on a single-arm set is VACUOUS — nothing was
-compared — and reads exactly like the reassuring case where two arms were
-compared and agreed. V4-D3 names the third value so a reader cannot confuse
+That is one arm present, **or an arm too small to form a paired block** (fewer
+than 2 picks, so ``_paired_block`` returns ``None`` and ``_cis_disjoint`` cannot
+answer) — nothing was compared either way. A bare ``arms_divergent: false`` on
+such a set is VACUOUS and reads exactly like the reassuring case where two arms
+were compared and agreed. V4-D3 names the third value so a reader cannot confuse
 "no evidence of anchoring" with "no test for anchoring"."""
 
 DIVERGENCE_DIVERGENT: str = "divergent"
@@ -695,14 +697,20 @@ def evaluate_gate(
     divergent = _cis_disjoint(
         arms[REVEAL_MODE_REVEAL]["paired"], arms[REVEAL_MODE_NO_REVEAL]["paired"]
     )
-    # V4-D3: THREE values, not a boolean. With only one arm present nothing was
-    # compared, and a bare ``arms_divergent: false`` would read exactly like the
-    # reassuring case where two arms WERE compared and agreed.
-    arms_present = [arm for arm, idx in arm_idx.items() if idx]
+    # V4-D3: THREE values, not a boolean. The status keys on COMPARABILITY, not
+    # on mere presence: with only one arm — or with an arm too small to form a
+    # paired block — nothing was compared, and a bare ``arms_divergent: false``
+    # would read exactly like the reassuring case where two arms WERE compared
+    # and agreed. Deriving it from the very blocks ``_cis_disjoint`` consumes
+    # keeps the two in lockstep (an absent block also covers the empty arm).
+    arms_comparable = (
+        arms[REVEAL_MODE_REVEAL]["paired"] is not None
+        and arms[REVEAL_MODE_NO_REVEAL]["paired"] is not None
+    )
     divergence_status = (
-        DIVERGENCE_UNTESTABLE_SINGLE_ARM
-        if len(arms_present) < 2
-        else (DIVERGENCE_DIVERGENT if divergent else DIVERGENCE_NOT_DIVERGENT)
+        DIVERGENCE_DIVERGENT
+        if divergent
+        else (DIVERGENCE_NOT_DIVERGENT if arms_comparable else DIVERGENCE_UNTESTABLE_SINGLE_ARM)
     )
     # D3: "only no-reveal picks count for the gate until understood." Divergence
     # between the arms is the signal that the reveals may be training the owner,
@@ -821,10 +829,11 @@ def evaluate_gate(
             "required_fraction": MIN_NO_REVEAL_FRACTION,
             "satisfied": control_satisfied,
             # Kept for continuity with the pre-V4 reports; ``divergence_status``
-            # is the field a reader should act on. On a single-arm set the KEY
-            # is what continuity needs — the VALUE is ``null``, never the
-            # vacuous ``false`` V4-D3 forbids, so a reader keying on the boolean
-            # cannot be handed the reassuring answer the third value denies.
+            # is the field a reader should act on. On an UNCOMPARABLE set (one
+            # arm, or an arm too small to form a paired block) the KEY is what
+            # continuity needs — the VALUE is ``null``, never the vacuous
+            # ``false`` V4-D3 forbids, so a reader keying on the boolean cannot
+            # be handed the reassuring answer the third value denies.
             "arms_divergent": (
                 None if divergence_status == DIVERGENCE_UNTESTABLE_SINGLE_ARM else divergent
             ),

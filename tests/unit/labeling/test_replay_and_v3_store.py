@@ -664,7 +664,7 @@ class TestFoldedReplayBoards:
         for _ in range(4):  # the folded board
             raw = _submit_one()
             assert state.reveal is None
-            # Since spec ``setup-scorer-v4-and-deciding-exam`` step A4 a folded
+            # Since V4-D0's replay clause (``--replay-boards``) a folded
             # board lands on the post-submit NOTICE rather than going straight
             # back to the next pick. The invariant this test is about is
             # unchanged and is the line above: NO scorer payload on a replay.

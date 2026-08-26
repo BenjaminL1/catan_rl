@@ -720,9 +720,26 @@ class LoadedArtifact:
         SHARED component with a note saying so — the same pairing the
         retrospective screens publish, so the deciding exam's report reads the
         same way as the screen the primary was selected on.
+
+        A STATIC head has exactly one weight vector, so it publishes that,
+        unannotated. Returning nothing here made a static primary's exam report
+        say ``unpublished_no_source`` while every pick had in fact been graded
+        with those very numbers.
         """
         if self.pooled is None:
-            return ({}, None)
+            assert self.static is not None
+            settlement = self.static.settlement
+            return (
+                {
+                    str(name): float(w)
+                    for name, w in zip(
+                        settlement.feature_names,
+                        [float(x) for x in settlement.weights],
+                        strict=True,
+                    )
+                },
+                None,
+            )
         shared = {
             str(name): float(w)
             for name, w in zip(

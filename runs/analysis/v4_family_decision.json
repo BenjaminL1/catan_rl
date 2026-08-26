@@ -10,8 +10,10 @@
       "n_parameters": 105,
       "name": "L2_v4_features",
       "rank": 1,
+      "report_generated_at": null,
       "report_path": "runs/analysis/v4_retro_L2_v4_features.json",
-      "score": 14.34899447055215
+      "score": 14.34899447055215,
+      "source": "reused_unstamped"
     },
     {
       "beats_control": true,
@@ -21,8 +23,10 @@
       "n_parameters": 75,
       "name": "L1_per_position_v3",
       "rank": 2,
+      "report_generated_at": null,
       "report_path": "runs/analysis/v4_retro_L1_per_position_v3.json",
-      "score": 14.221990643646027
+      "score": 14.221990643646027,
+      "source": "reused_unstamped"
     },
     {
       "beats_control": null,
@@ -32,8 +36,10 @@
       "n_parameters": 16,
       "name": "L0_v3_pooled",
       "rank": 3,
+      "report_generated_at": null,
       "report_path": "runs/analysis/v4_retro_L0_v3_pooled.json",
-      "score": 14.134362034602756
+      "score": 14.134362034602756,
+      "source": "reused_unstamped"
     },
     {
       "beats_control": false,
@@ -43,14 +49,16 @@
       "n_parameters": 16,
       "name": "L3_draft_search",
       "rank": 4,
+      "report_generated_at": null,
       "report_path": "runs/analysis/v4_retro_L3_draft_search.json",
-      "score": 13.594323893544452
+      "score": 13.594323893544452,
+      "source": "reused_unstamped"
     }
   ],
   "control": "L0_v3_pooled",
   "criterion_rationale": "Contaminated data spent on the one thing contamination cannot corrupt. Every candidate is graded under the SAME leakage, so the bias is common to all arms and the RANKING survives it; the LEVEL does not, which is why no number in this record is an exam result.",
   "gate_eligible": false,
-  "generated_at": "2026-08-25T09:52:12Z",
+  "generated_at": "2026-08-26T00:04:08Z",
   "kill_metric": "picks_2_4_paired_mean_log_probability_vs_u500",
   "n_fit_rows": 272,
   "n_graded_picks": 279,

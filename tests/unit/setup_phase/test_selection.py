@@ -222,3 +222,30 @@ class TestTheDecisionRecordNamesBothMetrics:
         record = family_decision([_cand("L1", 1, 15, 0.10)])
         assert record["selection_metric"] == SELECTION_METRIC
         assert record["kill_metric"] == KILL_METRIC
+
+
+class TestTheDecisionRecordsWhichRungsWereReMeasured:
+    """``family_decision`` projects an explicit whitelist, so a key the screens
+    attach to an entry reaches the record only if it is named here. Without
+    ``source`` a reader cannot tell which of the four rungs was re-measured and
+    which was read off disk under ``--reuse-existing``."""
+
+    def test_the_source_and_report_timestamp_reach_every_candidate(self) -> None:
+        decision = family_decision(
+            [
+                _cand("L0", 0, 9, 0.1) | {"source": "reused", "report_generated_at": "T0"},
+                _cand("L2", 2, 105, 0.3) | {"source": "measured", "report_generated_at": "T1"},
+            ]
+        )
+        by_name = {c["name"]: c for c in decision["candidates"]}
+        assert by_name["L0"]["source"] == "reused"
+        assert by_name["L0"]["report_generated_at"] == "T0"
+        assert by_name["L2"]["source"] == "measured"
+        assert by_name["L2"]["report_generated_at"] == "T1"
+
+    def test_an_entry_without_them_reads_null_rather_than_raising(self) -> None:
+        """Pre-V4 entries carry neither key; the record says "unknown", which is
+        the truth, instead of failing to build."""
+        decision = family_decision([_cand("L0", 0, 9, 0.1)])
+        assert decision["candidates"][0]["source"] is None
+        assert decision["candidates"][0]["report_generated_at"] is None

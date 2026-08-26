@@ -254,7 +254,7 @@ scope by the spec's own non-goals.
 | `src/catan_rl/setup_phase/scorer_features.py` | **L2** — `V4_EXTRA_FEATURE_NAMES` (7 columns) and the `v4` design, as a SECOND named design (`SETTLEMENT_DESIGNS`), not a `FEATURE_VERSION` bump |
 | `src/catan_rl/setup_phase/draft_search.py` | **L3** — deterministic beam lookahead, POV-neutral pinned-yield leaf, `copy.deepcopy` cloning |
 | `src/catan_rl/setup_phase/selection.py` | V4-D3 Tier 1: rank the screens, name ONE primary, write the family decision record |
-| `scripts/run_v4_retrospective_screens.py` | fits every rung on the pre-exam rows and grades all of them retrospectively (`--reuse-existing` skips the ~47-minute L3 pass — a pre-exam pass to fit its temperature plus the grading pass) |
+| `scripts/run_v4_retrospective_screens.py` | fits every rung on the pre-exam rows and grades all of them retrospectively (`--reuse-existing` skips the ~47-minute L3 pass — both halves of it, the out-of-fold temperature fit AND the grading pass; the L0/L1/L2 head fits still run, since later rungs are built from them. Each written report carries a `provenance` stamp — corpus sha256, baseline, `iters`, git sha, and `beam_width` for L3 alone — which a later reuse is validated against and REFUSED on a mismatch; a report written before the stamp existed is reused as `reused_unstamped`) |
 | `scripts/freeze_v4_primary.py` | refits the selected primary on the pre-exam corpus and writes the version-stamped artifact whose sha Tier 2 is read against — for ANY rung: 1-2 freeze a pooled head at `v2`, 0 and 3 freeze a static one (3's is its beam prior, stamped `v2d` with the search configuration in provenance, its root temperature NOT folded into the weights, and static grading of it REFUSED at the gate boundary) |
 
 **Three grading modes** (`gate.evaluate_gate(exam_mode=...)`):
@@ -314,10 +314,13 @@ protocol claim Amendment A1.1 voided the first L3 kill verdict over. On the
 `grouped_cv_out_of_fold_on_game_seed`.
 
 **`divergence_status`** replaces the bare boolean's role in the anchoring
-control: `untestable_single_arm` whenever only one D3 arm is present, so a
-single-arm set can never read as a vacuous `arms_divergent: false`.
+control: `untestable_single_arm` whenever the arms could not be COMPARED — one
+arm present, or an arm too small to form a paired block (fewer than 2 picks) —
+so no uncomparable set can read as a vacuous `arms_divergent: false`. The status
+is derived from the same paired blocks the CI-overlap test consumes, not from
+arm presence, which keeps the two in lockstep.
 The `arms_divergent` KEY is kept alongside it for continuity with the pre-V4
-reports; on a single-arm set its value is `null`, never `false`.
+reports; on an uncomparable set its value is `null`, never `false`.
 
 **Per-position clarity breakdown** ships as `report["clarity_by_position"]` —
 a separate key from `report["clarity"]`, on purpose: the bar is still read on
@@ -356,7 +359,7 @@ Three things the screens actually establish:
   to the pick. The screening pipeline is therefore reading the same quantity the
   failed exam read, and the ladder's movement is not a change of measurement.
 * **The ladder moves, cheapest-first, on the selection headline.** Grouped-CV
-  NLL falls monotonically 1.972 -> 1.871 -> 1.668, and the clear-pick rate rises
+  NLL falls monotonically 1.972 -> 1.871 -> 1.666, and the clear-pick rate rises
   44.8% -> 50.0% -> 65.5%. `L2` is the primary.
 * **`L3` is the worst rung on this data**, and by a wide margin on the clear
   subset (15/58 = 25.9%). The comparison is a fair one *as of the A1.1 refit*:
@@ -538,6 +541,13 @@ about byte equality with a file written before a reporting field was added.
 Regenerating the three is an owner call rather than an implementer one: it
 costs the pooled L2 pass and rewrites the very record the frozen primary was
 selected from, for zero change in any measurement.
+
+The same holds for the `provenance` stamp added afterwards: all four committed
+`v4_retro_*.json` predate it, so `v4_family_decision.json` records every one of
+them as `source: "reused_unstamped"` with a null `report_generated_at`. That is
+the honest reading — there is no record of the inputs those four were measured
+under, which is exactly the gap the stamp closes going forward — and it is why
+a reuse of an unstamped report is never refused.
 
 **V4-D3's `feature_version` clause — the deviation, and Amendment A1.2 that
 ratifies it.** V4-D3 AS WRITTEN said `feature_version` bumps "only if L2/L3

@@ -24,8 +24,11 @@ disagree with itself.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import subprocess
 import sys
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -148,6 +151,140 @@ before ``replay_of`` existed, so 20 positions are duplicated with no link to say
 so. 292 rows minus that dedup is the 272 effective examples V4-D2 names."""
 
 
+SCREEN_SOURCE_MEASURED = "measured"
+SCREEN_SOURCE_REUSED = "reused"
+SCREEN_SOURCE_REUSED_UNSTAMPED = "reused_unstamped"
+
+VALIDATED_PROVENANCE_KEYS: tuple[str, ...] = (
+    "labels_sha256",
+    "baseline",
+    "iters",
+    "beam_width",
+)
+"""Which recorded provenance keys a REUSE must match.
+
+``labels_sha256`` is the authoritative identity of the corpus; ``labels_path``
+is informational, so the same store reached through a different absolute path
+(a worktree vs the main checkout) must not spuriously refuse. ``git_sha`` and
+``generated_at`` are recorded and NOT compared: ``--reuse-existing`` exists to
+carry an expensive rung across a code change to a cheap one, so refusing on a
+different HEAD would refuse every use of the flag it was added for."""
+
+
+class ScreenReuseError(RuntimeError):
+    """A reused report was measured under inputs the current run does not share."""
+
+
+def _git_sha() -> str:
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return out.stdout.strip() or "unknown"
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def screen_provenance(
+    *,
+    labels_path: Path,
+    labels_sha256: str,
+    baseline: Path,
+    iters: int,
+    git_sha: str,
+    beam_width: int | None = None,
+) -> dict[str, Any]:
+    """The inputs a written screen was measured under.
+
+    ``beam_width`` belongs to the L3 rung ALONE — it changes only that rung's
+    numbers, and recording it on L0-L2 would manufacture false refusals the
+    first time the beam is retuned.
+    """
+    stamp: dict[str, Any] = {
+        "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "labels_path": str(labels_path),
+        "labels_sha256": labels_sha256,
+        "baseline": str(baseline),
+        "iters": int(iters),
+        "git_sha": git_sha,
+    }
+    if beam_width is not None:
+        stamp["beam_width"] = int(beam_width)
+    return stamp
+
+
+def reuse_source(
+    name: str, report: Mapping[str, Any], current: Mapping[str, Any]
+) -> tuple[str, str | None]:
+    """``(source, report_generated_at)`` for a report loaded off disk.
+
+    A report written before provenance existed carries no stamp: it is reused
+    as ``reused_unstamped`` and never refused, because there is nothing to
+    check it against. A STAMPED report is validated key by key over exactly the
+    keys it recorded, and a mismatch refuses by name rather than silently
+    ranking a number measured on a different corpus.
+    """
+    recorded = report.get("provenance")
+    if not isinstance(recorded, dict):
+        return (SCREEN_SOURCE_REUSED_UNSTAMPED, None)
+    for key in VALIDATED_PROVENANCE_KEYS:
+        if key not in recorded or key not in current:
+            continue
+        if recorded[key] != current[key]:
+            raise ScreenReuseError(
+                f"refusing to reuse {name}: it was measured with {key}="
+                f"{recorded[key]!r}, but this run has {key}={current[key]!r}. "
+                f"Re-measure the rung (drop --reuse-existing) rather than "
+                f"ranking a number produced from different inputs."
+            )
+    generated_at = recorded.get("generated_at")
+    return (SCREEN_SOURCE_REUSED, None if generated_at is None else str(generated_at))
+
+
+def screen_entry(
+    name: str,
+    rung: int,
+    n_parameters: int,
+    *,
+    path: Path,
+    reuse: bool,
+    provenance: Mapping[str, Any],
+    measure: Callable[[], dict[str, Any]],
+) -> dict[str, Any]:
+    """One ladder entry, either loaded off disk or MEASURED.
+
+    ``measure`` is a zero-argument callable and is never called on the reuse
+    path. That is what makes ``--reuse-existing`` genuinely skip L3's
+    ~47-minute pass instead of paying for it and discarding the answer, and it
+    is pinned by a test that hands in a ``measure`` which raises.
+    """
+    if reuse and path.is_file():
+        report = json.loads(path.read_text())
+        source, generated_at = reuse_source(name, report, provenance)
+        print(f"[screens] {name}: REUSED ({source}) {path}")
+    else:
+        report = measure()
+        source = SCREEN_SOURCE_MEASURED
+        generated_at = str(provenance["generated_at"])
+    return {
+        "name": name,
+        "ladder_rung": rung,
+        "n_parameters": n_parameters,
+        "report": report,
+        "report_path": str(path),
+        "source": source,
+        "report_generated_at": generated_at,
+    }
+
+
 def _draft_search_grades(rows: Any, settlement: Any, road: Any, config: Any) -> list[PickGrade]:
     out: list[PickGrade] = []
     for row in rows:
@@ -174,8 +311,13 @@ def main() -> int:
         action="store_true",
         help=(
             "Load an already-written v4_retro_<name>.json instead of recomputing "
-            "it. The L3 pass costs tens of minutes, so re-running a corrected "
-            "cheap rung must not force a re-run of the expensive one."
+            "it. Precisely what a reused rung skips: its GRADING pass, and — for "
+            "L3 — the out-of-fold temperature fit, which together are the "
+            "~47-minute cost the flag exists to avoid. The L0/L1/L2 head fits "
+            "run regardless, since later rungs are built from them. A reused "
+            "report that carries a provenance stamp is validated against this "
+            "run's inputs and REFUSED on a mismatch; one written before the "
+            "stamp existed is reused as 'reused_unstamped' and never refused."
         ),
     )
     parser.add_argument(
@@ -213,6 +355,8 @@ def main() -> int:
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     written: list[dict[str, Any]] = []
+    labels_sha256 = _sha256(args.labels)
+    git_sha = _git_sha()
 
     def screen(
         name: str,
@@ -220,57 +364,72 @@ def main() -> int:
         n_parameters: int,
         grades: Any,
         weights: dict[str, float] | None,
-        extra: dict[str, Any],
+        extra: Any,
         *,
         design_label: str,
-        weights_note: str | None = None,
+        weights_note: Any = None,
     ) -> None:
         path = args.out_dir / f"v4_retro_{name}.json"
-        if args.reuse_existing and path.is_file():
-            report = json.loads(path.read_text())
-            print(f"[screens] {name}: REUSED {path}")
-            written.append(
-                {
-                    "name": name,
-                    "ladder_rung": rung,
-                    "n_parameters": n_parameters,
-                    "report": report,
-                    "report_path": str(path),
-                }
+        provenance = screen_provenance(
+            labels_path=args.labels,
+            labels_sha256=labels_sha256,
+            baseline=args.baseline,
+            iters=args.iters,
+            git_sha=git_sha,
+            beam_width=args.beam_width if name == "L3_draft_search" else None,
+        )
+
+        def measure() -> dict[str, Any]:
+            # Everything expensive lives INSIDE ``measure``: ``extra`` and
+            # ``weights_note`` may embed a number that costs tens of minutes to
+            # produce (L3's fitted temperature), so they are resolved here
+            # rather than at the call site, exactly as ``grades`` already was.
+            resolved_extra = extra() if callable(extra) else extra
+            resolved_note = weights_note() if callable(weights_note) else weights_note
+            report = evaluate_gate(
+                rows,
+                scorers_by_version={},
+                baseline_grades=baseline,
+                session_meta=meta,
+                min_fresh_picks=1,
+                exam_mode=EXAM_MODE_RETROSPECTIVE,
+                candidate_version=name,
+                candidate_grades=list(grades() if callable(grades) else grades),
+                candidate_weights=weights,
+                candidate_weights_note=resolved_note,
+                # The design the CANDIDATE was graded under. Defaulting it left
+                # every screen reporting ``v3`` in ``exam.settlement_design``,
+                # including the v4 rung — a straight falsehood in the committed
+                # audit record the primary is selected from.
+                settlement_design=design_label,
             )
-            return
-        report = evaluate_gate(
-            rows,
-            scorers_by_version={},
-            baseline_grades=baseline,
-            session_meta=meta,
-            min_fresh_picks=1,
-            exam_mode=EXAM_MODE_RETROSPECTIVE,
-            candidate_version=name,
-            candidate_grades=list(grades() if callable(grades) else grades),
-            candidate_weights=weights,
-            candidate_weights_note=weights_note,
-            # The design the CANDIDATE was graded under. Defaulting it left
-            # every screen reporting ``v3`` in ``exam.settlement_design``,
-            # including the v4 rung — a straight falsehood in the committed
-            # audit record the primary is selected from.
-            settlement_design=design_label,
-        )
-        report["candidate"] = {"name": name, "ladder_rung": rung, "n_parameters": n_parameters}
-        report["fit"] = extra
-        path.write_text(json.dumps(report, indent=2, sort_keys=True, default=float))
-        print(
-            f"[screens] {name}: delta={report['overall']['paired']['delta']:+.4f} "
-            f"gate_eligible={report['gate_eligible']} -> {path}"
-        )
-        written.append(
-            {
+            report["candidate"] = {
                 "name": name,
                 "ladder_rung": rung,
                 "n_parameters": n_parameters,
-                "report": report,
-                "report_path": str(path),
             }
+            report["fit"] = resolved_extra
+            # The machine-readable trace a later --reuse-existing validates
+            # against: without it a reused report is a number with no record of
+            # the inputs that produced it.
+            report["provenance"] = dict(provenance)
+            path.write_text(json.dumps(report, indent=2, sort_keys=True, default=float))
+            print(
+                f"[screens] {name}: delta={report['overall']['paired']['delta']:+.4f} "
+                f"gate_eligible={report['gate_eligible']} -> {path}"
+            )
+            return report
+
+        written.append(
+            screen_entry(
+                name,
+                rung,
+                n_parameters,
+                path=path,
+                reuse=bool(args.reuse_existing),
+                provenance=provenance,
+                measure=measure,
+            )
         )
 
     # ---- L0 control: the shipped v3 design, pooled, refit on pre-exam --------
@@ -464,47 +623,61 @@ def main() -> int:
         # full-corpus prior.
         untempered = DraftSearchConfig(beam_width=args.beam_width, design=SETTLEMENT_DESIGN_V3)
         l3_protocol = oof_protocol_for_seeds([int(r["game_seed"]) for r in pre])
-        l3_temperature = fit_temperature(
-            out_of_fold_draft_search_scores(
-                pre,
-                config=untempered,
-                iters=args.iters,
-                duplicate_policy=DUPLICATE_POLICY,
-            ),
-            protocol=(
-                f"{l3_protocol}; the LEAF is the pinned "
-                "CHARLESWORTH_V0 yield and is not fitted at all, so there is no "
-                "leaf parameter to hold out. The beam PRIOR is refit per fold and "
-                "never saw the held-out board. No fresh exam pick is scored here."
-            ),
-        )
-        print(
-            f"[screens] L3 temperature = {l3_temperature['temperature']} "
-            f"(out-of-fold nll {l3_temperature['nll']:.4f})"
-        )
-        config = replace(untempered, temperature=l3_temperature["temperature"])
+        # LAZY, and memoised. The out-of-fold pass below is the ~47-minute half
+        # of this rung; computing it eagerly meant --reuse-existing paid for it
+        # and then threw the answer away, which made the flag's whole claim
+        # ("skips the L3 pass") false.
+        l3_temperature_cache: dict[str, Any] = {}
+
+        def l3_temperature() -> dict[str, Any]:
+            if not l3_temperature_cache:
+                fitted = fit_temperature(
+                    out_of_fold_draft_search_scores(
+                        pre,
+                        config=untempered,
+                        iters=args.iters,
+                        duplicate_policy=DUPLICATE_POLICY,
+                    ),
+                    protocol=(
+                        f"{l3_protocol}; the LEAF is the pinned "
+                        "CHARLESWORTH_V0 yield and is not fitted at all, so there is no "
+                        "leaf parameter to hold out. The beam PRIOR is refit per fold and "
+                        "never saw the held-out board. No fresh exam pick is scored here."
+                    ),
+                )
+                print(
+                    f"[screens] L3 temperature = {fitted['temperature']} "
+                    f"(out-of-fold nll {fitted['nll']:.4f})"
+                )
+                l3_temperature_cache.update(fitted)
+            return l3_temperature_cache
+
+        def l3_grades() -> list[PickGrade]:
+            config = replace(untempered, temperature=l3_temperature()["temperature"])
+            return _draft_search_grades(fresh, v3.scorer.settlement, v3.scorer.road, config)
+
         screen(
             "L3_draft_search",
             3,
             len(SETTLEMENT_FEATURE_NAMES),
-            lambda: _draft_search_grades(fresh, v3.scorer.settlement, v3.scorer.road, config),
+            l3_grades,
             dict(v3.metrics["settlement"]["weights"]),
-            {
+            lambda: {
                 "beam_width": args.beam_width,
                 "beam_prior": "L0_v3_pooled",
                 "temperature_protocol": l3_protocol,
                 "leaf": "pov_neutral_completed_set_value_charlesworth_v0",
-                "temperature": l3_temperature["temperature"],
-                "temperature_fit": l3_temperature,
+                "temperature": l3_temperature()["temperature"],
+                "temperature_fit": dict(l3_temperature()),
                 "settlement_design_name": SETTLEMENT_DESIGN_V3,
                 "settlement_design": list(SETTLEMENT_FEATURE_NAMES),
             },
             design_label=SETTLEMENT_DESIGN_V3,
-            weights_note=(
+            weights_note=lambda: (
                 "The BEAM PRIOR's weights (L0's static head). They order which "
                 "children are expanded; they are not the scored quantity, which "
                 "is the backed-up Charlesworth leaf divided by the fitted "
-                f"temperature {l3_temperature['temperature']}."
+                f"temperature {l3_temperature()['temperature']}."
             ),
         )
 

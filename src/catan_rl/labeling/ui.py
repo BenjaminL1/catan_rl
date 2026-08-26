@@ -43,7 +43,7 @@ from catan_rl.setup_phase.scorer import (
 PHASE_SETTLEMENT_PICK = "settlement_pick"
 PHASE_ROAD_PICK = "road_pick"
 PHASE_REPLAY_NOTICE = "replay_notice"
-"""Post-submit notice on a REPLAY board (spec ``setup-scorer-v4`` step A4).
+"""Post-submit notice on a REPLAY board (V4-D0's replay clause).
 
 A replay board deliberately gets NO scorer reveal (D0 anti-anchoring), and the
 draft deliberately advances with the ORIGINAL session's pick rather than the
@@ -746,7 +746,7 @@ class LabelingUI:
         self.screen.blit(surf, (16, y0))
 
     def _render_replay_notice(self) -> None:
-        """Draw the replay post-submit notice (step A4).
+        """Draw the replay post-submit notice (V4-D0's replay clause).
 
         Text only, and deliberately nothing else: a replay board must not gain
         a scorer overlay by the back door, so this method takes no payload and

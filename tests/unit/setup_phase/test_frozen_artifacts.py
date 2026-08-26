@@ -24,6 +24,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from catan_rl.setup_phase.gate import (
+    RELATIONAL_WEIGHT_NAMES,
+    RELATIONAL_WEIGHTS_FROM_CANDIDATE,
+    _relational_weights_status,
+)
 from catan_rl.setup_phase.pooled_fit import (
     POOLED_ARTIFACT_KIND,
     POSITIONS,
@@ -204,6 +209,28 @@ class TestTheFrozenPrimaryIsREACHABLEByTheToolsTierTwoNeeds:
             load_artifact(path).design_columns()
 
     @pytest.mark.skipif(not STATIC_V1.is_file(), reason="v1 artifact not present in this checkout")
+    def test_a_static_artifact_publishes_its_ONE_weight_vector_unannotated(self) -> None:
+        """A static primary grades every pick with a single weight vector, so
+        an empty publication made the exam report say ``unpublished_no_source``
+        about numbers that had in fact graded every pick.
+
+        The status is ``published_by_candidate`` and not ``read_from_fitted_scorer``:
+        the artifact hands its numbers to the gate as the EXPLICIT candidate
+        publication, which is exactly what that status names.
+        """
+        weights, note = load_artifact(STATIC_V1).published_weights()
+        assert note is None
+        scorer = load_weights(STATIC_V1)
+        assert set(weights) == set(scorer.settlement.feature_names)
+        assert weights
+        relational = {k: v for k, v in weights.items() if k in RELATIONAL_WEIGHT_NAMES}
+        assert relational, "the v1 design carries whitelisted relational columns"
+        assert (
+            _relational_weights_status(None, weights, relational)
+            == RELATIONAL_WEIGHTS_FROM_CANDIDATE
+        )
+
+    @pytest.mark.skipif(not STATIC_V1.is_file(), reason="v1 artifact not present in this checkout")
     def test_the_static_artifact_loads_through_the_same_loader(self) -> None:
         artifact = load_artifact(STATIC_V1)
         assert artifact.kind == STATIC_ARTIFACT_KIND
@@ -279,3 +306,40 @@ class TestTheSTATICArtifactCarriesADesignAxisToo:
         path = tmp_path / "w.json"
         save_weights(self._scorer(("grant_wood_and_brick",), "v4"), path)
         assert load_weights(path).settlement.feature_names == ("grant_wood_and_brick",)
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+FAMILY_DECISION = REPO_ROOT / "runs" / "analysis" / "v4_family_decision.json"
+
+
+@pytest.mark.skipif(
+    not (POOLED_V2.is_file() and FAMILY_DECISION.is_file()),
+    reason="frozen primary or family-decision record not present in this checkout",
+)
+class TestFrozenPrimaryMatchesTheSelectionRecord:
+    """The freeze and the selection it claims to implement are two files, and
+    nothing currently makes them agree.
+
+    ``provenance.primary`` names a LADDER RUNG (``L2_v4_features``) while
+    ``provenance.fit_metrics.candidate`` names the pooled ARCHITECTURE
+    (``L1_partially_pooled_per_position``) the rung's head is built from. That
+    is pre-existing and NOT a mismatch: the L2 rung fits the v4 design with the
+    L1 partially-pooled head. It is documented here rather than "fixed", since
+    changing either stamp means refreezing an owner-gated artifact.
+    """
+
+    def test_the_freeze_names_the_rung_the_decision_selected(self) -> None:
+        provenance = json.loads(POOLED_V2.read_text())["provenance"]
+        decision = json.loads(FAMILY_DECISION.read_text())
+        assert provenance["primary"] == decision["primary"]
+
+    def test_the_selection_metrics_agree_with_the_named_rungs_report(self) -> None:
+        provenance = json.loads(POOLED_V2.read_text())["provenance"]
+        decision = json.loads(FAMILY_DECISION.read_text())
+        entry = next(c for c in decision["candidates"] if c["name"] == decision["primary"])
+        report = json.loads((REPO_ROOT / entry["report_path"]).read_text())
+
+        metrics = provenance["fit_metrics"]
+        assert metrics["selection"]["cv_nll"] == report["fit"]["grouped_cv_nll"]
+        assert metrics["l2_deviation"] == report["fit"]["l2_deviation"]
+        assert metrics["temperature"] == report["fit"]["temperature"]

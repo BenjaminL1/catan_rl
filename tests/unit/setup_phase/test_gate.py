@@ -850,6 +850,28 @@ class TestDivergenceStatus:
         # ...and the control clause still FAILS, so nothing is waved through.
         assert report["pass_clauses"]["anchoring_control"] is False
 
+    def test_an_arm_too_small_to_pair_is_untestable_not_a_vacuous_false(self, exam) -> None:
+        """Presence is not comparability. One reveal pick cannot form a paired
+        block, so ``_cis_disjoint`` never compares anything — and a status that
+        keyed on a non-empty arm would answer ``not_divergent`` anyway, which is
+        the vacuous reading V4-D3 forbids."""
+        tmp_path, rows, scorer = exam
+        meta = session_metadata(tmp_path)
+        reveal_picks = [p for p in fresh_exam_picks(rows, meta) if reveal_arm(p, meta) == "reveal"]
+        assert len(reveal_picks) > 1
+        dropped = {str(p["scenario_id"]) for p in reveal_picks[1:]}
+        lopsided = [r for r in rows if str(r.get("scenario_id")) not in dropped]
+        n = len(fresh_exam_picks(lopsided, meta))
+        report = evaluate_gate(
+            lopsided,
+            scorers_by_version={"v1": scorer},
+            baseline_grades=_flat_grades(n),
+            session_meta=meta,
+            min_fresh_picks=4,
+        )
+        assert report["anchoring_control"]["divergence_status"] == "untestable_single_arm"
+        assert report["anchoring_control"]["arms_divergent"] is None
+
 
 class TestPerPositionClarityBreakdown:
     def test_every_position_is_broken_out_for_both_clarity_tags(self, exam) -> None:

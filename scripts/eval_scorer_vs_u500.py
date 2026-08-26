@@ -61,10 +61,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+# Import the catan_rl that ships WITH this script, not whatever an ambient
+# ``.pth`` resolves to. A dev-loop worktree and the main checkout both define
+# ``catan_rl``; a measurement run that silently graded through the other tree
+# would be unreproducible and undetectable from its own output.
+sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from catan_rl.labeling.store import load_scenarios
 from catan_rl.setup_phase.corpus import fresh_exam_picks
@@ -164,7 +170,11 @@ def main() -> int:
             # Grades are handed in rather than the artifact: the candidate may
             # be a pooled head, which scores through its own per-position path.
             "candidate_grades": artifact.pick_grades(picks),
-            "candidate_weights": weights or None,
+            # NOT ``weights or None``: an empty dict from a design that carries
+            # no whitelisted relational column must still say a source WAS
+            # published, so the report reads ``source_present_but_no_whitelisted_column``
+            # rather than the flatly wrong ``unpublished_no_source``.
+            "candidate_weights": weights,
             "candidate_weights_note": note,
             "settlement_design": artifact.settlement_design_name(),
         }

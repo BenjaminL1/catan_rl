@@ -216,10 +216,11 @@ because the reveal is suppressed per-board rather than per-session:
   n starts accumulating.
 
 **A replay board gets a post-submit NOTICE, not a reveal** (spec
-`setup-scorer-v4-and-deciding-exam`, step A4). `LabelingUIState` has a third
-post-submit phase, `PHASE_REPLAY_NOTICE`, reached ONLY from `submit` and only
-after `session.submit` has returned — the same structural guarantee
-`PHASE_REVEAL` has. It renders exactly:
+`setup-scorer-v4-and-deciding-exam`, V4-D0's replay clause — the
+`--replay-boards` clarity-tagged self-consistency session). `LabelingUIState`
+has a third post-submit phase, `PHASE_REPLAY_NOTICE`, reached ONLY from
+`submit` and only after `session.submit` has returned — the same structural
+guarantee `PHASE_REVEAL` has. It renders exactly:
 
 > `replay board — your new pick was recorded; the draft advances with your original`
 
@@ -270,11 +271,14 @@ Two report fields exist so a reader cannot mistake an absence of evidence for
 evidence of absence:
 
 - `anchoring_control.divergence_status` is three-valued —
-  `untestable_single_arm` when only one D3 arm is present. A bare
-  `arms_divergent: false` there is vacuous and reads exactly like the
-  reassuring case where two arms WERE compared and agreed. The `arms_divergent`
-  KEY is kept beside it for continuity with the pre-V4 reports, but on a
-  single-arm set its value is `null`, never `false`.
+  `untestable_single_arm` whenever the two D3 arms could not be COMPARED. That
+  is one arm present, **or an arm too small to form a paired block** (fewer than
+  2 picks): the status is derived from the very paired blocks the CI-overlap
+  test consumes, so the two stay in lockstep rather than keying on mere arm
+  presence. A bare `arms_divergent: false` on such a set is vacuous and reads
+  exactly like the reassuring case where two arms WERE compared and agreed. The
+  `arms_divergent` KEY is kept beside it for continuity with the pre-V4 reports,
+  but on an uncomparable set its value is `null`, never `false`.
 - `clarity_by_position` breaks both clarity bars out per draft position
   (the D4 failure read 66.7 / 25.0 / 29.4 / 42.1%). It is a **diagnostic**: the
   bar is still read on the pooled subset, because four per-position bars would
@@ -285,6 +289,11 @@ evidence of absence:
   `unpublished_no_source`. An empty `{}` has three causes and a committed
   report cannot be re-interrogated later — "this candidate published nothing"
   and "it published its weights and none are relational" are different facts.
+  EVERY candidate publishes a weight source: a pooled head publishes its SHARED
+  component with a note saying so, and a STATIC head — which has exactly one
+  weight vector — publishes that vector unannotated. So `unpublished_no_source`
+  names a genuinely sourceless grade, never a static primary whose picks were in
+  fact graded with the very numbers it withheld.
 
 **A `v2d` artifact cannot grade a pick statically.** The draft-search rung's
 frozen weights are the search's BEAM PRIOR: they order which children get

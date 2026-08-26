@@ -248,7 +248,11 @@ trading API must state how it preserves the 1v1 ruleset, or be rejected.
   draft search — on the PRE-EXAM rows, grades them all in
   `exam_mode="retrospective"` where nothing can pass, and writes
   `runs/analysis/v4_retro_*.json` + `v4_family_decision.json`;
-  `--reuse-existing` keeps the ~47-minute L3 pass, `--lambda-dev-sensitivity`
+  `--reuse-existing` keeps the ~47-minute L3 pass without re-paying for
+  EITHER half of it (temperature fit and grading), stamps every written
+  report with a `provenance` block, and REFUSES a reuse whose recorded
+  corpus sha256 / baseline / `iters` / `beam_width` disagree with the current
+  run; `--lambda-dev-sensitivity`
   writes the opt-in boundary report) and `scripts/freeze_v4_primary.py`
   (refits the SELECTED primary on the pre-exam corpus and writes the
   version-stamped artifact whose sha the deciding exam is read against).

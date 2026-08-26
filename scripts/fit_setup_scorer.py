@@ -43,10 +43,16 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+# Import the catan_rl that ships WITH this script, not whatever an ambient
+# ``.pth`` resolves to. A dev-loop worktree and the main checkout both define
+# ``catan_rl``; a measurement run that silently graded through the other tree
+# would be unreproducible and undetectable from its own output.
+sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from catan_rl.labeling.store import load_scenarios
 from catan_rl.setup_phase.corpus import CORPUS_ALL, CORPUS_CHOICES, select_corpus, session_metadata

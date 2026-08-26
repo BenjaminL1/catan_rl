@@ -222,6 +222,12 @@ def family_decision(
                 "beats_control": r["beats_control"],
                 "rank": r["rank"],
                 "report_path": r.get("report_path"),
+                # Whether this rung's number was MEASURED this run or read off
+                # disk under --reuse-existing, and when the report it came from
+                # was written. A decision record that cannot say which of its
+                # four rungs were re-measured is not an audit record.
+                "source": r.get("source"),
+                "report_generated_at": r.get("report_generated_at"),
             }
             for r in ranked
         ],
