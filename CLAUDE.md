@@ -187,9 +187,14 @@ trading API must state how it preserves the 1v1 ruleset, or be rejected.
   into provenance — the corpus already contains one pre-`replay_of` free
   replay), `report_label_consistency.py` (D0 labeler-noise ceiling; it names
   its `--estimator` — `linked` / `free_replay` / `same_position` — and prints
-  all three side by side, because the banked D0 35% is the **`free_replay`**
-  number: session `553464b8` predates `replay_of`, so the corpus has ZERO
-  linked pairs and the `same_position` estimator reads 75% on the same rows),
+  all three side by side, because a bare rate is unreadable: the banked D0 35%
+  is the **`free_replay`** number (7/20; session `553464b8` predates
+  `replay_of`, so it is a free replay of `4905bb4b`), the **`same_position`**
+  estimator reads 75% (6/8) on those same rows, and the unbiased
+  **`linked`** estimator now reads **32/44 = 72.7%** on the 44 `replay_of`
+  rows session `1c49177d` wrote on 2026-08-24 — so `--estimator auto`
+  resolves to `linked` today, NOT to the banked 35%, and the `linked` figure
+  is not clear-restricted),
   `eval_scorer_vs_u500.py` (**D4 exam v2**, amended + owner-ratified 2026-08-21:
   PRIMARY metric = paired mean **log-probability** of the owner's pick, not
   top-1 agreement — D0 measured a ~35% labeler ceiling (`free_replay`
@@ -214,6 +219,29 @@ trading API must state how it preserves the 1v1 ruleset, or be rejected.
   drafts with the policy and responds, because forcing both seats makes each
   arm 0.5 by symmetry and ΔWR identically zero) and `scripts/dev/fit_scorer_pilot.py` (a
   RECONSTRUCTION of the 2026-08-15 pilot fit — provenance, not authority).
+  New (spec `miss-review-and-clarity-ceiling`, ratified 2026-08-27):
+  `review_misses.py` — **Part A**, a READ-ONLY viewer over the frozen primary's
+  `clear`-tagged MISSES, to harvest v5 feature evidence. The miss set is
+  DERIVED at run time through `pooled_fit.LoadedArtifact.pick_grades` (never a
+  hardcoded list — Part B grows the `clear` subset) and reproduces the committed
+  `runs/analysis/v4_retro_L2_v4_features.json` screen's 38 hits / 20 misses. It
+  opens the store read-only, writes ONE
+  `runs/analysis/miss_review_<review_session_id>.json` with pre/post `sha256` of
+  `scenarios.jsonl` (the only witness that no row was mutated — `data/labels/`
+  is untracked), and writes NO label row: `annotations.jsonl` stays
+  hand-authored, no new `kind`, no schema bump. It emits **no re-scored clear
+  rate under any key name** — the quantity is null in expectation
+  (`38(1−r)/[(38+20)(1−r)] = 38/58` for every re-tag rate *r*) — so its key set
+  is DISJOINT from `pass_clauses ∪ {passes, satisfied, clear_top1_bar}` (guarded
+  at write time, pinned by a test) and it re-emits `gate_eligible: false` /
+  `exam.mode: retrospective` / the exam note verbatim. **Part B** (the
+  clear-restricted labeler ceiling) needs NO new code — it is an owner sitting
+  on FRESH boards with the existing `catan-rl-label-setup --replay-boards N
+  --no-reveal`, and the two sittings **must not fuse**. `replay_of` is NOT
+  overloaded: any future review variant that writes rows uses a distinct field.
+  Recorded consequence: a LOWER `clear`-tag rate makes Tier 2 **harder** — at
+  n=200 picks, 10% clear needs a 0.750 point estimate and 5% needs 0.900, so
+  n=200 under-powers clause 4 below ~15%. No bar is amended.
   The scorer itself (`src/catan_rl/setup_phase/{scorer,scorer_features,fit,gate,wr_probe}.py`)
   is **vehicle-neutral** (D7): board in, vertex/edge scores out, no checkpoint
   and no `bc`/`gui`/trainer import — so it feeds either the synthetic-corpus
@@ -251,8 +279,12 @@ trading API must state how it preserves the 1v1 ruleset, or be rejected.
   `--reuse-existing` keeps the ~47-minute L3 pass without re-paying for
   EITHER half of it (temperature fit and grading), stamps every written
   report with a `provenance` block, and REFUSES a reuse whose recorded
-  corpus sha256 / baseline / `iters` / `beam_width` disagree with the current
-  run; `--lambda-dev-sensitivity`
+  corpus sha256 / **session-manifests sha256** / baseline / `iters` /
+  `beam_width` disagree with the current run (the manifest hash is validated
+  because `fresh_exam_picks` resolves each row's reveal arm and scorer version
+  by joining on `session_id` into `sessions/*/manifest.json`, so editing a
+  manifest moves rows in and out of the exam population without changing one
+  byte of `scenarios.jsonl`); `--lambda-dev-sensitivity`
   writes the opt-in boundary report) and `scripts/freeze_v4_primary.py`
   (refits the SELECTED primary on the pre-exam corpus and writes the
   version-stamped artifact whose sha the deciding exam is read against).

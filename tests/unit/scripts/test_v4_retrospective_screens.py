@@ -39,10 +39,21 @@ def labels(tmp_path: Path) -> Path:
     return path
 
 
+def _write_manifest(data_dir: Path, session_id: str, **fields: Any) -> Path:
+    """One ``sessions/<id>/manifest.json`` beside a label store."""
+    path = data_dir / "sessions" / session_id / "manifest.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload: dict[str, Any] = {"session_id": session_id, "reveal_mode": "reveal"}
+    payload.update(fields)
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True))
+    return path
+
+
 def _stamp(labels: Path, **overrides: Any) -> dict[str, Any]:
     base = dict(
         labels_path=labels,
         labels_sha256=screens._sha256(labels),
+        session_manifests_sha256=screens._session_manifests_sha256(labels.parent),
         baseline=Path("/anchors/ptr_v1_u500.pt"),
         iters=1500,
         git_sha="abc1234",
@@ -100,6 +111,45 @@ class TestReuseSource:
         source, _ = screens.reuse_source(
             "L3_draft_search", {"provenance": recorded}, _stamp(labels)
         )
+        assert source == screens.SCREEN_SOURCE_REUSED
+
+    def test_an_EDITED_session_manifest_REFUSES_even_on_an_identical_corpus(
+        self, labels: Path
+    ) -> None:
+        """D8. ``fresh_exam_picks`` reads the exam population through
+        ``session_metadata(data_dir)``, i.e. out of ``sessions/*/manifest.json``
+        — and ``labels_sha256`` does not cover those files. Flipping a
+        manifest's ``reveal_mode`` moves rows in and out of the exam without
+        touching a single byte of ``scenarios.jsonl``, so a reuse validated on
+        the corpus hash alone would rank a number measured over a DIFFERENT
+        population. (Not "this tool adds rows" — adding rows is already caught
+        by the corpus hash, and nothing here adds any.)"""
+        _write_manifest(labels.parent, "sess-a", reveal_mode="reveal")
+        recorded = _stamp(labels)
+        _write_manifest(labels.parent, "sess-a", reveal_mode="no_reveal")
+        current = _stamp(labels)
+
+        assert recorded["labels_sha256"] == current["labels_sha256"]
+        assert recorded["session_manifests_sha256"] != current["session_manifests_sha256"]
+        with pytest.raises(screens.ScreenReuseError, match="session_manifests_sha256"):
+            screens.reuse_source("L2_v4_features", {"provenance": recorded}, current)
+
+    def test_unchanged_manifests_reuse_cleanly(self, labels: Path) -> None:
+        _write_manifest(labels.parent, "sess-a")
+        _write_manifest(labels.parent, "sess-b")
+        recorded = _stamp(labels)
+        source, _ = screens.reuse_source("L2_v4_features", {"provenance": recorded}, _stamp(labels))
+        assert source == screens.SCREEN_SOURCE_REUSED
+
+    def test_a_report_stamped_BEFORE_the_manifest_hash_existed_still_reuses(
+        self, labels: Path
+    ) -> None:
+        """The four committed screens carry no ``provenance`` at all, and an
+        intermediate vintage could carry one without this key. The key-by-key
+        loop skips keys absent from either side, so neither is refused."""
+        recorded = _stamp(labels)
+        del recorded["session_manifests_sha256"]
+        source, _ = screens.reuse_source("L0_v3_pooled", {"provenance": recorded}, _stamp(labels))
         assert source == screens.SCREEN_SOURCE_REUSED
 
     def test_an_unstamped_report_reuses_without_validation(self, labels: Path) -> None:

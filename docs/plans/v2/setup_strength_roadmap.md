@@ -199,11 +199,20 @@ Three things worth carrying forward:
   [18, 57]) — a labeler ceiling the pilot scorer already sat at, so exact
   agreement can no longer discriminate. That figure is the **`free_replay`**
   estimator (session `553464b8` predates `replay_of`, so it is a free replay of
-  `4905bb4b` and the corpus holds no linked pairs); the narrower
-  `same_position` estimator reads 6/8 = 75% on the same rows and is biased
-  upward. `report_label_consistency.py` names its estimator and prints all
-  three, so the 40pp spread can never be mistaken for a disagreement about
-  arithmetic. The primary metric is the paired mean
+  `4905bb4b`); the narrower `same_position` estimator reads 6/8 = 75% on the
+  same rows and is biased upward. **The corpus no longer holds zero linked
+  pairs.** The 2026-08-24 clarity-tagged replay session (`1c49177d`) wrote 44
+  `replay_of` rows, so the unbiased **`linked`** estimator now reads
+  **32/44 = 72.7%** (Wilson [58, 84]) — the figure this same file already
+  records truthfully under "V4-D0 outcome, recorded verbatim" below. Both
+  numbers stand and neither supersedes the other, which is why the estimator
+  name travels with every citation: the banked ceiling the bar structure was
+  set against is the **`free_replay`** 7/20 = 35%, while the **`linked`**
+  32/44 = 72.7% is a different (unbiased, forced-original) estimator on
+  different rows and is NOT clear-restricted — only 1 of its 44 source rows
+  was `clear`-tagged. `report_label_consistency.py` names its estimator and
+  prints all three, so the spread can never be mistaken for a disagreement
+  about arithmetic. The primary metric is the paired mean
   **log-probability** of the owner's pick (a proper scoring rule: a genuine
   k-way tie is best answered ~1/k each). Strictness is applied where the owner
   says so — top-1 on `clear`-tagged picks against a TWO-CLAUSE bar (estimator
@@ -254,7 +263,7 @@ scope by the spec's own non-goals.
 | `src/catan_rl/setup_phase/scorer_features.py` | **L2** — `V4_EXTRA_FEATURE_NAMES` (7 columns) and the `v4` design, as a SECOND named design (`SETTLEMENT_DESIGNS`), not a `FEATURE_VERSION` bump |
 | `src/catan_rl/setup_phase/draft_search.py` | **L3** — deterministic beam lookahead, POV-neutral pinned-yield leaf, `copy.deepcopy` cloning |
 | `src/catan_rl/setup_phase/selection.py` | V4-D3 Tier 1: rank the screens, name ONE primary, write the family decision record |
-| `scripts/run_v4_retrospective_screens.py` | fits every rung on the pre-exam rows and grades all of them retrospectively (`--reuse-existing` skips the ~47-minute L3 pass — both halves of it, the out-of-fold temperature fit AND the grading pass; the L0/L1/L2 head fits still run, since later rungs are built from them. Each written report carries a `provenance` stamp — corpus sha256, baseline, `iters`, git sha, and `beam_width` for L3 alone — which a later reuse is validated against and REFUSED on a mismatch; a report written before the stamp existed is reused as `reused_unstamped`) |
+| `scripts/run_v4_retrospective_screens.py` | fits every rung on the pre-exam rows and grades all of them retrospectively (`--reuse-existing` skips the ~47-minute L3 pass — both halves of it, the out-of-fold temperature fit AND the grading pass; the L0/L1/L2 head fits still run, since later rungs are built from them. Each written report carries a `provenance` stamp — corpus sha256, session-manifests sha256, baseline, `iters`, git sha, and `beam_width` for L3 alone — which a later reuse is validated against and REFUSED on a mismatch. The manifest hash is validated alongside the row hash because the exam population is resolved through `corpus.session_metadata`: a row's reveal arm and live scorer version are read out of `sessions/<id>/manifest.json`, so editing a manifest moves rows in and out of `fresh_exam_picks` without changing `scenarios.jsonl` at all, and a reuse validated on the corpus hash alone would rank a number measured over a DIFFERENT population; a report written before the stamp existed is reused as `reused_unstamped`) |
 | `scripts/freeze_v4_primary.py` | refits the selected primary on the pre-exam corpus and writes the version-stamped artifact whose sha Tier 2 is read against — for ANY rung: 1-2 freeze a pooled head at `v2`, 0 and 3 freeze a static one (3's is its beam prior, stamped `v2d` with the search configuration in provenance, its root temperature NOT folded into the weights, and static grading of it REFUSED at the gate boundary) |
 
 **Three grading modes** (`gate.evaluate_gate(exam_mode=...)`):
@@ -661,6 +670,63 @@ deciding exam (>= 200 picks, `--no-reveal`, labeled AFTER the primary's
 artifact is frozen); the forced-opening ΔWR probe re-run with the winning
 artifact; and the owner's D7 vehicle decision. Synthetic generation unlocks on
 all three (V4-D5), never on a Tier 1 number.
+
+### Miss review + the clarity ceiling (spec `miss-review-and-clarity-ceiling`, 2026-08-27)
+
+Two SEPARATE sittings off the frozen primary, and they must not fuse: the
+reveal Part A is built around is exactly what Part B's measurement forbids, and
+that refusal is ratified in four places.
+
+**Part A — the clear-miss review (`scripts/review_misses.py`).** A READ-ONLY
+viewer over the boards where the owner tagged his pick `clear` and the primary
+disagreed. The set is DERIVED at run time by re-grading the `clear` fresh exam
+picks through `pooled_fit.LoadedArtifact.pick_grades` — the same arithmetic the
+committed `L2_v4_features` screen ranked the primary by, and it reproduces that
+screen's 38 hits / 20 misses exactly. It is never a hardcoded list: Part B grows
+the `clear` subset, and a frozen list would make the tool describe only
+2026-08-27. It writes ONE file,
+`runs/analysis/miss_review_<review_session_id>.json`, and no label row;
+`annotations.jsonl` stays hand-authored, because the v4 feature set came from
+eight boards described in prose, not from three keystrokes.
+
+**No re-scored clear rate is emitted, under any key name.** If the owner
+re-tags `clear` → `close` at rate *r* independently of whether the formula hit,
+the corrected rate is `38(1−r) / [(38+20)(1−r)] = 38/58` for EVERY *r* — the
+headline is null in expectation, and what survives is a noise channel on a
+clause `gate.py` marks "revisable only upward". So the artifact carries counts
+and no ratio, its key set is disjoint from the gate's clause names (enforced at
+write time and pinned by a test), and it re-emits the screen's
+`gate_eligible: false` plus the retrospective exam note verbatim. The
+admissible statistic, if a quantitative read is ever wanted from a clarity
+re-adjudication, is the DIFFERENTIAL re-tag rate (misses vs hits) with a
+two-proportion CI — recorded here so the rejected one is not re-derived.
+
+**Part B — the clear ceiling, with the RATIFIED instrument. No new code.** A
+later sitting on FRESH boards:
+`catan-rl-label-setup --replay-boards N --no-reveal --scorer-weights data/setup_phase/scorer_weights_v2.json`,
+`S`/`B` live, sourced from a session holding clear-tagged rows. It measures the
+tag prospectively instead of re-litigating a past one, and its rows are ones the
+`linked` estimator can honestly consume.
+
+**This round can make Tier 2 HARDER, and no bar is amended either way.** The
+two-clause clear bar (point ≥ `CLEAR_TOP1_BAR` 0.70 AND Wilson lower bound ≥
+`CLEAR_TOP1_CI_FLOOR` 0.50) tightens as its subset shrinks. At n=200 fresh
+picks: today's 20.8% clear-tag rate (58 of 279) gives 42 clear picks and needs
+30/42 = **0.714**; 15% gives 30 and needs 21/30 = **0.700**; 10% gives 20 and
+needs 15/20 = **0.750**; 5% gives exactly the `MIN_CLEAR_PICKS` floor of 10 and
+needs 9/10 = **0.900**. So a 200-pick Tier 2 UNDER-POWERS clause 4 at any
+post-review clear rate below ~15% — stated plainly here, as D6 requires, rather
+than re-sizing the sitting. The arithmetic is computed in
+`tests/unit/setup_phase/test_gate.py::TestClearBarGetsHARDERAsTheClearSubsetShrinks`,
+not merely asserted here.
+
+**`replay_of` is not overloaded (D5).** Part A writes no label rows at all, so
+nothing reaches `consistency.pair_replay_rows`. Any FUTURE review variant that
+does write them uses a DISTINCT field (`review_of` / `replay_kind`) and
+`pair_replay_rows` keeps filtering on `replay_of` alone — pinned by a test.
+Absorbing reveal-exposed rows into the `linked` pool would falsify that
+estimator's own `ESTIMATOR_BIAS` string ("unbiased: forced-original") and take
+it from 44 D0-protocol pairs to 76% contaminated.
 
 **Owner decision owed BEFORE Tier 2 is paid for:** the `lambda_dev` floor
 selection recorded above. Tier 2 is a >= 200-pick prospective session spent on

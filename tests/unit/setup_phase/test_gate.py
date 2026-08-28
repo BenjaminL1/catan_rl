@@ -1103,3 +1103,57 @@ class TestADraftSearchArtifactCannotGradeStatically:
                 session_meta=meta,
                 min_fresh_picks=4,
             )
+
+
+class TestClearBarGetsHARDERAsTheClearSubsetShrinks:
+    """D6 of ``miss-review-and-clarity-ceiling``, recorded as arithmetic.
+
+    The stated purpose of the miss-review round is to make the owner tag
+    ``clear`` more conservatively. That makes Tier 2's clause 4 STRICTER, not
+    looser: the two-clause bar is read on a subset of size ``n``, and the Wilson
+    lower-bound clause tightens the minimum hit COUNT faster than ``n`` falls.
+    At a 200-pick Tier 2 sitting, today's 20.8% clear-tag rate (58 of 279) gives
+    n=42 and needs a 0.714 point estimate; 15% gives 30 and needs 0.700; 10%
+    gives 20 and needs **0.750**; 5% gives the ``MIN_CLEAR_PICKS`` floor of 10
+    and needs **0.900**.
+
+    Neither bar is amended here — the spec is explicit that no bar moves. This
+    class exists so the consequence is a computed fact in the test suite rather
+    than a sentence in a doc that nobody re-derives.
+    """
+
+    @staticmethod
+    def _min_hits(n: int) -> int:
+        """Smallest ``k`` of ``n`` satisfying BOTH ratified clauses."""
+        for k in range(n + 1):
+            ci = wilson_interval(wins=k, n=n, alpha=0.05)
+            if ci.point >= CLEAR_TOP1_BAR and ci.lower >= CLEAR_TOP1_CI_FLOOR:
+                return k
+        raise AssertionError(f"no k of {n} clears the two-clause bar")
+
+    @pytest.mark.parametrize(
+        ("n", "min_hits", "min_rate"),
+        [(42, 30, 0.7143), (30, 21, 0.7000), (20, 15, 0.7500), (10, 9, 0.9000)],
+    )
+    def test_the_required_rate_RISES_as_the_subset_shrinks(
+        self, n: int, min_hits: int, min_rate: float
+    ) -> None:
+        assert self._min_hits(n) == min_hits
+        assert min_hits / n == pytest.approx(min_rate, abs=1e-4)
+
+    def test_a_200_pick_tier_2_underpowers_clause_4_below_a_15_percent_clear_rate(
+        self,
+    ) -> None:
+        """At n=200 fresh picks: 15% clear is the last rate whose required point
+        estimate is still the bar itself. Below it the sitting demands a
+        STRICTLY better scorer than the ratified 0.70 to clear the same clause."""
+        required = {
+            rate: self._min_hits(int(200 * rate)) / int(200 * rate)
+            for rate in (0.21, 0.15, 0.10, 0.05)
+        }
+        assert required[0.15] == pytest.approx(CLEAR_TOP1_BAR, abs=1e-4)
+        assert required[0.10] > CLEAR_TOP1_BAR
+        assert required[0.05] > required[0.10]
+        # And at 5% the subset is exactly the measurability floor: one pick
+        # fewer and the clause reports ``unmeasured`` and fails closed.
+        assert int(200 * 0.05) == MIN_CLEAR_PICKS

@@ -129,6 +129,94 @@ def nearest_edge(
 # ---------------------------------------------------------------------------
 
 
+def draw_board_backdrop(
+    screen: Any, screen_size: tuple[int, int], scenario: Any, pygame: Any
+) -> None:
+    """Paint one scenario's board: water, island, tiles, ports, prior picks.
+
+    Everything BELOW the interactive overlays, and nothing above them — the
+    caller draws its own legal/selected markers on top and then the robber, so
+    the layer order is the caller's to state.
+
+    Module-level and pygame-injected so a SECOND viewer can paint the identical
+    board without a second copy of it. ``miss_review_ui`` is that second viewer;
+    a duplicate would be a place for the two to drift apart while both claim to
+    be showing the position the fit was built from.
+    """
+    board = scenario.game.board
+
+    # ---- Water + island backdrop -----------------------------
+    render.draw_water(screen, screen_size)
+    centers = [board.hexTileDict[i].to_pixel(board.flat) for i in range(19)]
+    render.draw_island_outline(screen, centers)
+
+    # ---- Tiles + per-tile symbol + number token --------------
+    for h_idx in range(19):
+        hex_tile = board.hexTileDict[h_idx]
+        render.draw_hex_tile(screen, hex_tile, board, with_bevel=True)
+        center = hex_tile.to_pixel(board.flat)
+        cx_int, cy_int = int(center.x), int(center.y)
+        # Resource symbol — upper half of the hex.
+        render.draw_resource_symbol(
+            screen,
+            (cx_int, cy_int + RC.RESOURCE_SYMBOL_VERTICAL_OFFSET),
+            hex_tile.resource_type,
+        )
+        # Number token — lower half of the hex.
+        num = getattr(hex_tile, "number_token", None)
+        if num is not None and num != 0:
+            render.draw_number_token(
+                screen,
+                (cx_int, cy_int + RC.NUMBER_TOKEN_VERTICAL_OFFSET),
+                num,
+            )
+
+    # ---- Ports -----------------------------------------------
+    board_cx = screen_size[0] / 2.0
+    board_cy = screen_size[1] / 2.0
+    for v1_idx, v2_idx, ratio, resource in collect_port_edges(board):
+        v1_px = scenario._idx_to_vertex_pixel[v1_idx]
+        v2_px = scenario._idx_to_vertex_pixel[v2_idx]
+        mid_x = (float(v1_px.x) + float(v2_px.x)) / 2.0
+        mid_y = (float(v1_px.y) + float(v2_px.y)) / 2.0
+        dx = mid_x - board_cx
+        dy = mid_y - board_cy
+        d = math.hypot(dx, dy) or 1.0
+        ax = int(mid_x + dx * RC.PORT_PUSH_DISTANCE / d)
+        ay = int(mid_y + dy * RC.PORT_PUSH_DISTANCE / d)
+        render.draw_port_planks(
+            screen,
+            (ax, ay),
+            (int(v1_px.x), int(v1_px.y)),
+            (int(v2_px.x), int(v2_px.y)),
+        )
+        render.draw_port_ship(screen, ratio, resource, (ax, ay))
+
+    # ---- Prior picks: roads first, then settlements ----------
+    for pick in scenario.prior_picks:
+        color = RC.PLAYER_COLORS.get(pick.player, (180, 180, 180))
+        (rv1, rv2) = scenario._idx_to_edge_pixel_pair[pick.road_edge]
+        pygame.draw.line(
+            screen,
+            color,
+            (int(rv1.x), int(rv1.y)),
+            (int(rv2.x), int(rv2.y)),
+            _PRIOR_PICK_ROAD_WIDTH,
+        )
+    for pick in scenario.prior_picks:
+        vpx = scenario._idx_to_vertex_pixel[pick.settlement_vertex]
+        state_key = RC.VERTEX_STATE_SETTLED_P1 if pick.player == 0 else RC.VERTEX_STATE_SETTLED_P2
+        render.draw_vertex_marker(screen, (int(vpx.x), int(vpx.y)), state_key)
+
+
+def draw_robber(screen: Any, board: Any) -> None:
+    """The robber pawn, drawn ON TOP of the interactive overlays."""
+    for hex_tile in board.hexTileDict.values():
+        if getattr(hex_tile, "has_robber", False):
+            render.draw_robber_pawn(screen, hex_tile, board)
+            break
+
+
 @dataclass
 class LabelingUIState:
     """Pure-Python state machine for the labeling UI.
@@ -611,71 +699,7 @@ class LabelingUI:
         """
         pygame = self._pygame
         board = scenario.game.board
-
-        # ---- Water + island backdrop -----------------------------
-        render.draw_water(self.screen, self.screen_size)
-        centers = [board.hexTileDict[i].to_pixel(board.flat) for i in range(19)]
-        render.draw_island_outline(self.screen, centers)
-
-        # ---- Tiles + per-tile symbol + number token --------------
-        for h_idx in range(19):
-            hex_tile = board.hexTileDict[h_idx]
-            render.draw_hex_tile(self.screen, hex_tile, board, with_bevel=True)
-            center = hex_tile.to_pixel(board.flat)
-            cx_int, cy_int = int(center.x), int(center.y)
-            # Resource symbol — upper half of the hex.
-            render.draw_resource_symbol(
-                self.screen,
-                (cx_int, cy_int + RC.RESOURCE_SYMBOL_VERTICAL_OFFSET),
-                hex_tile.resource_type,
-            )
-            # Number token — lower half of the hex.
-            num = getattr(hex_tile, "number_token", None)
-            if num is not None and num != 0:
-                render.draw_number_token(
-                    self.screen,
-                    (cx_int, cy_int + RC.NUMBER_TOKEN_VERTICAL_OFFSET),
-                    num,
-                )
-
-        # ---- Ports -----------------------------------------------
-        board_cx = self.screen_size[0] / 2.0
-        board_cy = self.screen_size[1] / 2.0
-        for v1_idx, v2_idx, ratio, resource in collect_port_edges(board):
-            v1_px = scenario._idx_to_vertex_pixel[v1_idx]
-            v2_px = scenario._idx_to_vertex_pixel[v2_idx]
-            mid_x = (float(v1_px.x) + float(v2_px.x)) / 2.0
-            mid_y = (float(v1_px.y) + float(v2_px.y)) / 2.0
-            dx = mid_x - board_cx
-            dy = mid_y - board_cy
-            d = math.hypot(dx, dy) or 1.0
-            ax = int(mid_x + dx * RC.PORT_PUSH_DISTANCE / d)
-            ay = int(mid_y + dy * RC.PORT_PUSH_DISTANCE / d)
-            render.draw_port_planks(
-                self.screen,
-                (ax, ay),
-                (int(v1_px.x), int(v1_px.y)),
-                (int(v2_px.x), int(v2_px.y)),
-            )
-            render.draw_port_ship(self.screen, ratio, resource, (ax, ay))
-
-        # ---- Prior picks: roads first, then settlements ----------
-        for pick in scenario.prior_picks:
-            color = RC.PLAYER_COLORS.get(pick.player, (180, 180, 180))
-            (rv1, rv2) = scenario._idx_to_edge_pixel_pair[pick.road_edge]
-            pygame.draw.line(
-                self.screen,
-                color,
-                (int(rv1.x), int(rv1.y)),
-                (int(rv2.x), int(rv2.y)),
-                _PRIOR_PICK_ROAD_WIDTH,
-            )
-        for pick in scenario.prior_picks:
-            vpx = scenario._idx_to_vertex_pixel[pick.settlement_vertex]
-            state_key = (
-                RC.VERTEX_STATE_SETTLED_P1 if pick.player == 0 else RC.VERTEX_STATE_SETTLED_P2
-            )
-            render.draw_vertex_marker(self.screen, (int(vpx.x), int(vpx.y)), state_key)
+        draw_board_backdrop(self.screen, self.screen_size, scenario, pygame)
 
         # ---- Legal / selected vertex + road overlays -------------
         vertex_pixels = self._vertex_pixels(scenario)
@@ -709,11 +733,7 @@ class LabelingUI:
                     8,
                 )
 
-        # ---- Robber pawn on the desert ---------------------------
-        for hex_tile in board.hexTileDict.values():
-            if getattr(hex_tile, "has_robber", False):
-                render.draw_robber_pawn(self.screen, hex_tile, board)
-                break
+        draw_robber(self.screen, board)
 
         # ---- Rejected-click flash --------------------------------
         if (
