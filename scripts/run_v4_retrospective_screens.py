@@ -148,7 +148,10 @@ to ``written``, which would silently select a primary out of a partial field."""
 DUPLICATE_POLICY = "first-labeled"
 """The recorded choice the pre-exam corpus needs: the owner ran a free replay
 before ``replay_of`` existed, so 20 positions are duplicated with no link to say
-so. 292 rows minus that dedup is the 272 effective examples V4-D2 names."""
+so. On the **2026-08-21, 292-row** corpus V4-D2 was read on, 292 rows minus that
+dedup WAS the 272 effective examples it names; both counts are that dated
+snapshot's. The live store has since grown to 615 rows (2026-08-27) and neither
+number describes it."""
 
 
 SCREEN_SOURCE_MEASURED = "measured"

@@ -815,9 +815,12 @@ class TestConsistencyArithmetic:
     def test_the_report_names_its_estimator_and_publishes_all_three(self) -> None:
         """The D0 headline must never travel without the estimator that made it.
 
-        The shipped corpus has ZERO ``replay_of`` rows, so ``auto`` must fall
-        back to ``free_replay`` — the estimator that reproduces the banked
-        7/20 = 35% — and NOT to the upward-biased ``same_position`` rate.
+        THESE rows carry no ``replay_of``, so ``auto`` must fall back to
+        ``free_replay`` — the estimator that reproduces the banked 7/20 = 35% —
+        and NOT to the upward-biased ``same_position`` rate. That fallback is
+        the whole claim: the LIVE store is no longer linked-free (session
+        ``1c49177d`` wrote 44 ``replay_of`` rows on 2026-08-24), so ``auto``
+        resolves THERE to ``linked`` at 32/44 = 72.7%.
         """
         same_prior = [{"player": 0, "settlement_vertex": 5, "road_edge": 6}]
         other_prior = [{"player": 0, "settlement_vertex": 7, "road_edge": 8}]

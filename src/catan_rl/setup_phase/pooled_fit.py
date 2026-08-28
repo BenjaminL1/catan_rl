@@ -479,6 +479,27 @@ def pooled_grades(
     ]
 
 
+def grade_in_candidate_space(
+    candidates: Sequence[int] | np.ndarray, scores: np.ndarray, target: int
+) -> PickGrade:
+    """:func:`grade_scores`, with ``top1`` mapped back to a board vertex.
+
+    THE one place the top-1 remapping lives on the pooled side. Every path that
+    grades a frozen primary goes through it — :func:`pooled_pick_grades` for the
+    retrospective screens, :meth:`LoadedArtifact.pick_grades` for the deciding
+    exam and the miss viewer — so the two can never come to disagree about which
+    vertex the head preferred. A second copy is a second place for the
+    convention to drift, and the drift would show up as a changed hit count on
+    an exam nobody re-ran.
+
+    Only ``top1`` is mapped, for the same reason
+    :func:`catan_rl.setup_phase.fit.settlement_grades` maps only that field: it
+    is the only one whose value means a vertex rather than a probability.
+    """
+    grade = grade_scores(scores, target)
+    return replace(grade, top1=int(candidates[grade.top1]))
+
+
 def pooled_pick_grades(
     weights: PooledScorerWeights,
     examples: Sequence[Example],
@@ -489,20 +510,14 @@ def pooled_pick_grades(
     The one place a pooled head turns into the gate's currency. It lives here
     rather than in the screen script that first needed it because the DECIDING
     exam has to grade the frozen primary with exactly the arithmetic the
-    retrospective screens ranked it by — a second copy in the eval CLI would be
-    a second place for the top-1 remapping to drift.
-
-    Only ``top1`` is mapped back to a board vertex, for the same reason
-    :func:`catan_rl.setup_phase.fit.settlement_grades` maps only that field: it
-    is the only one whose value means a vertex rather than a probability.
+    retrospective screens ranked it by.
     """
-    out: list[PickGrade] = []
-    for (target, scores), ex in zip(
-        pooled_grades(weights, examples, feature_names), examples, strict=True
-    ):
-        grade = grade_scores(scores, target)
-        out.append(replace(grade, top1=int(ex.settlement_candidates[grade.top1])))
-    return out
+    return [
+        grade_in_candidate_space(ex.settlement_candidates, scores, target)
+        for (target, scores), ex in zip(
+            pooled_grades(weights, examples, feature_names), examples, strict=True
+        )
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -651,7 +666,7 @@ class PickDistribution:
 
     ``candidates[i]`` is the board vertex that slot ``i`` scores, and ``target``
     indexes the owner's actual pick — the same convention
-    :func:`pooled_pick_grades` maps ``top1`` back through. Kept as candidate
+    :func:`grade_in_candidate_space` maps ``top1`` back through. Kept as candidate
     space rather than 54-vertex space because that is the space the fit, the
     gate and the u500 baseline all read the mask in; widening it here would
     invent probability mass on illegal vertices.
@@ -748,11 +763,10 @@ class LoadedArtifact:
         grading hands ONE candidate every pick, and the candidate may be either
         kind.
         """
-        out: list[PickGrade] = []
-        for dist in self.pick_distributions(rows):
-            grade = grade_scores(dist.scores, dist.target)
-            out.append(replace(grade, top1=dist.candidates[grade.top1]))
-        return out
+        return [
+            grade_in_candidate_space(dist.candidates, dist.scores, dist.target)
+            for dist in self.pick_distributions(rows)
+        ]
 
     def published_weights(self) -> tuple[dict[str, float], str | None]:
         """``(weights, note)`` for the exam report's ``relational_weights``.
@@ -840,6 +854,7 @@ __all__ = [
     "PooledFitResult",
     "PooledScorerWeights",
     "fit_pooled_settlement",
+    "grade_in_candidate_space",
     "load_artifact",
     "load_pooled_weights",
     "pooled_from_dict",

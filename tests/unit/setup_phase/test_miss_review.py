@@ -211,6 +211,32 @@ class TestArtifactCannotBeMisreadAsAGateVerdict:
         payload = _build(corpus)
         assert _all_keys(payload).isdisjoint(forbidden)
 
+    def test_the_write_time_guard_raises_on_a_forbidden_key_at_any_depth(
+        self, corpus: dict[str, Any]
+    ) -> None:
+        """AC3, the MECHANISM rather than one payload.
+
+        The disjointness assertion above holds identically if
+        ``assert_not_a_gate_verdict`` is deleted, so on its own it witnesses
+        today's key set and not the guard that keeps tomorrow's honest. This
+        drives the guard in both directions, and it drives it INSIDE ``source``
+        — the subtree a carve-out for ``gate_eligible`` once exempted, where
+        every later key would have escaped the check for good.
+        """
+        payload = _build(corpus)
+        miss_review.assert_not_a_gate_verdict(payload)  # the real artifact is clean
+
+        assert miss_review.FORBIDDEN_ARTIFACT_KEYS
+        for name in sorted(miss_review.FORBIDDEN_ARTIFACT_KEYS):
+            with pytest.raises(miss_review.MissReviewError, match=name):
+                miss_review.assert_not_a_gate_verdict({**payload, name: True})
+            with pytest.raises(miss_review.MissReviewError, match=name):
+                miss_review.assert_not_a_gate_verdict(
+                    {**payload, "source": {**payload["source"], name: True}}
+                )
+            with pytest.raises(miss_review.MissReviewError, match=name):
+                miss_review.assert_not_a_gate_verdict({"boards": [{name: True}]})
+
     def test_it_re_emits_the_retrospective_stamp_verbatim(self, corpus: dict[str, Any]) -> None:
         payload = _build(corpus)
         screen = json.loads(corpus["screen"].read_text())

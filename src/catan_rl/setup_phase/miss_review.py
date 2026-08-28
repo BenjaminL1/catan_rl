@@ -46,8 +46,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-
 from catan_rl.labeling.store import load_scenarios
 from catan_rl.setup_phase.corpus import fresh_exam_picks, session_metadata
 from catan_rl.setup_phase.gate import PICK_CLARITY_CLEAR, pick_clarity_of
@@ -93,24 +91,36 @@ FORBIDDEN_ARTIFACT_KEYS: frozenset[str] = frozenset(
         "clear_top1_bar",
         "enough_picks",
         "overall_log_prob_ci_lower_gt_0",
-        # …and the three verdict spellings a reader scans for.
+        # …and the two verdict spellings a reader scans for.
         "passes",
         "satisfied",
-        "gate_eligible",
     }
 )
 """Key names this artifact must never carry, at any depth.
 
-D3 asks for citation to be made IMPOSSIBLE rather than discouraged. A reader
-grepping a JSON file for ``passes`` or ``clear_top1_bar`` must come up empty
-here, so that no number in this file can be pasted into a sentence about the
-exam. ``gate_eligible`` is included even though the artifact must REPORT the
-screen's ``false`` — it does so under ``source.gate_eligible``… which is itself
-a forbidden name, so the stamp is spelled ``source.gate_eligible`` nowhere and
-the value travels under a key that cannot be mistaken for a verdict of this
-tool's own. ``tests/unit/setup_phase/test_miss_review.py`` derives the clause
-half of this set from a live gate report, so a clause renamed in ``gate.py``
-fails the test rather than silently escaping the check."""
+D3 asks for citation to be made IMPOSSIBLE rather than discouraged, and the
+guarantee that buys it is over KEY NAMES: no key anywhere in the payload — at
+any nesting depth, ``source`` INCLUDED — is one of the gate's clause names or
+verdict spellings, so no field of this file can be lifted into a sentence about
+the exam by matching a key. :func:`assert_not_a_gate_verdict` therefore runs
+over the WHOLE payload; a subtree exempted from it would be a subtree where
+every key added later escapes the check permanently.
+
+It is NOT a guarantee about the file's bytes, and claiming one would be false:
+the artifact re-emits the screen's exam note verbatim, and that note contains
+the word ``passes`` as prose, so a plain-text grep DOES hit. That hit is the
+sentence saying these picks may not be cited as an exam result — the note is
+the defence, not a hole in it.
+
+``gate_eligible`` is deliberately absent from this set. D3 positively requires
+the artifact to REPORT the screen's ``false``; it does so as
+``source.gate_eligible``, beside the ``screen_path`` that says whose verdict it
+is. Forbidding a name the artifact is required to carry is what once forced the
+guard to skip an entire subtree, which cost more than the name ever did.
+``tests/unit/setup_phase/test_miss_review.py`` derives the clause half of this
+set from a live gate report AND feeds the guard payloads that violate it, so a
+clause renamed in ``gate.py`` — or a guard quietly weakened — fails the test
+rather than silently escaping the check."""
 
 _SOURCE_GATE_ELIGIBLE_KEY: str = "gate_eligible"
 
@@ -360,8 +370,10 @@ def assert_not_a_gate_verdict(payload: Mapping[str, Any]) -> None:
     """Raise if ``payload`` carries a key a reader could cite as a gate clause.
 
     A write-time guard rather than a review convention: this file's whole
-    defence against D3's failure mode is that the forbidden words are not IN it,
-    and a defence that depends on nobody adding a key later is not one.
+    defence against D3's failure mode is that no forbidden NAME is a key in it,
+    and a defence that depends on nobody adding a key later is not one. Pass the
+    entire payload — every carve-out is a place the next key added is never
+    checked again.
     """
     offending = sorted(_all_keys(payload) & FORBIDDEN_ARTIFACT_KEYS)
     if offending:
@@ -427,7 +439,7 @@ def build_artifact(
         ],
     }
     payload["source"] = source_block
-    assert_not_a_gate_verdict({k: v for k, v in payload.items() if k != "source"})
+    assert_not_a_gate_verdict(payload)
     return payload
 
 
@@ -528,5 +540,3 @@ __all__ = [
     "retrospective_stamp",
     "write_artifact",
 ]
-
-_ = np  # numpy is a transitive requirement of the scoring path above.

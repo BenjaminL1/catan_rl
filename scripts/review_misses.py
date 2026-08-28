@@ -100,24 +100,28 @@ def main(argv: list[str] | None = None) -> int:
     state = miss_review.ReviewState(derivation.misses)
     from catan_rl.labeling.miss_review_ui import MissReviewUI
 
-    MissReviewUI(state).run()
-
-    payload = miss_review.build_artifact(
-        derivation=derivation,
-        state=state,
-        labels_path=args.labels,
-        artifact_path=args.artifact,
-        screen_path=args.screen,
-    )
-    path = miss_review.write_artifact(payload, args.out_dir)
-    # Written on EVERY exit, complete or not: a sitting the owner walks away
-    # from halfway still holds the boards he did review, and the ``completed``
-    # flag says which case it is (the same convention play_vs_model's
-    # ``partial`` records).
-    print(
-        f"[miss-review] reviewed {payload['counts']['n_reviewed']}/"
-        f"{payload['counts']['n_misses']} (completed={payload['completed']}) -> {path}"
-    )
+    # ``finally``, not a bare call: the whole value of this sitting is the
+    # keystrokes, and a ^C or any pygame fault mid-review would otherwise
+    # discard all 20 boards' worth of them and write nothing. ``BaseException``
+    # is not caught — ``KeyboardInterrupt`` / ``SystemExit`` still end the
+    # process with their own status — but the artifact is on disk first. Same
+    # guarantee ``play_vs_model.py`` gives with its ``partial`` records; here
+    # ``completed`` is the flag that says which case it is.
+    try:
+        MissReviewUI(state).run()
+    finally:
+        payload = miss_review.build_artifact(
+            derivation=derivation,
+            state=state,
+            labels_path=args.labels,
+            artifact_path=args.artifact,
+            screen_path=args.screen,
+        )
+        path = miss_review.write_artifact(payload, args.out_dir)
+        print(
+            f"[miss-review] reviewed {payload['counts']['n_reviewed']}/"
+            f"{payload['counts']['n_misses']} (completed={payload['completed']}) -> {path}"
+        )
     return 0
 
 
