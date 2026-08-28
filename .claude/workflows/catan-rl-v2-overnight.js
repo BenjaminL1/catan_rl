@@ -15,9 +15,16 @@ export const meta = {
 //   queue: [{ title, feature, spec, specPath }]  (feature/spec passed VERBATIM to the child)
 //   posture?: forwarded to each child
 // }
-const repo = args.repoRoot
-const devLoop = args.devLoopScript
-const queue = Array.isArray(args.queue) ? args.queue : []
+// Accept args as an object OR a JSON string (some invocation paths stringify it) —
+// the dev-loop already normalizes this way; without it every launch of this
+// orchestrator died at the guard below with a queue it had actually been given.
+let a = args || {}
+if (typeof a === 'string') {
+  try { a = JSON.parse(a) } catch (e) { a = {} }
+}
+const repo = a.repoRoot
+const devLoop = a.devLoopScript
+const queue = Array.isArray(a.queue) ? a.queue : []
 if (!repo || !devLoop || queue.length === 0) {
   throw new Error('overnight: need args.repoRoot, args.devLoopScript, non-empty args.queue')
 }
@@ -66,7 +73,7 @@ for (let i = 0; i < queue.length; i++) {
     res = await workflow({ scriptPath: devLoop }, {
       feature: item.feature,
       spec: item.spec,
-      posture: args.posture,
+      posture: a.posture,
     })
   } catch (e) {
     stopReason = `${tag}: dev-loop threw — ${e && e.message ? e.message : 'unknown'}`
