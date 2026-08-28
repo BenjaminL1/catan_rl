@@ -25,8 +25,26 @@ const CONTEXT = `
 You are the senior RL-game-dev reviewer for catan_rl_v2 (custom PPO, 6-head autoregressive
 action space, ~1.38M-param net, champion v8 at runs/anchors/v8_promobar_u243.pt, determinized
 PUCT-MCTS inference search, league self-play with frozen anchor + promotion bar 0.63).
-UNDER REVIEW: docs/plans/v2/step6_human_corpus.md — the implementation plan for USING the
-human-openings corpus once the video-parsing harvest completes. Read the plan file fully, plus
+UNDER REVIEW: docs/plans/v2/step6_human_corpus.md — **DRAFT v5**, the fifth revision. Your
+round-4 verdict: GATE-A "would be READY on the four one-sentence pins alone"; one BLOCKER in
+Workstream B (GATE-B1/B3(3) gate on arm-local MOVING anchors — the seeded arm can be killed
+because seeding worked — plus a noise-uncalibrated trip), four SHOULD-FIXes (probability-space
+seat complement pin; settlement placement-order contract, harvest-blocking; B3(2) replication
+precondition with VOID/failed-replication routing; PRE-GATE-0 mass provenance + committed
+table), and a NIT pin pack (within-stratum video-block permutation unit; GO/NO-GO disjointness
+clause; luck-guard/NO-GO precedence; gating-cell predicate + the erroneous x0.5 arithmetic;
+DeltaAUC + CI-flavor pins; B3(4) rework with M3 degated; luck units; M0 identity; M3 cell
+width; base-rate disclosure; board-ore 4th covariate; per-layout seed formula; sweep
+re-budget). The council is unanimous ACCEPT (round 4). v5 lands every item: the in-run gate
+statistics now come from a fixed shared reference (periodic natural-start evals vs the FROZEN
+v8 checkpoint, identical seeds both arms, step-scheduled, ratchet-independent; promotions stay
+enabled but never define a gate statistic) with a noise-calibrated trip (>=300 games/window +
+two-proportion test alpha=0.05 or 2-window persistence); §3.1 pins the placement-order
+contract in record.py BEFORE the harvest with order-unestablished => EVAL-excluded/seed-only
+and a pre-registered grant-marginalization fallback; §8 has the full traceability. YOUR JOB:
+verify each v5 resolution against your prescribed fix; hunt NEW v5-introduced defects; issue
+the final READY/NOT-READY at the confidently-wrong bar, listing residual items as NITs under
+READY if they do not meet that bar. Read the plan file fully, plus
 the context it builds on: docs/plans/human_data_pipeline.md (§3 schema, §5 correctness traps
 esp. 5.4 scoreboard re-scope / 5.7 seed legality / episode_source), src/catan_rl/human_data/record.py
 (GameRecord schema v2, is_scoreboard_eligible/is_seed_eligible), docs/plans/v2/setup_strength_roadmap.md
