@@ -31,11 +31,18 @@ RECONSTRUCTION, not the artifact). And one pick moves the held-out number by
 
   which points the two paths at a real checkout and runs this module.
 
-**RESULT, run out-of-band against the owner's 292-row corpus (2026-08-21, under
-FEATURE_VERSION v3)** — recorded here because the gate cannot record it. The
-corpus holds 292 rows; 272 of them reach a fit, the other 20 being the free
-replay dropped by ``--on-duplicate first-labeled``. Both denominators appear
-below and each number says which one it is read on.
+**RESULT — a SNAPSHOT, measured 2026-08-21 out-of-band against the owner's
+then-292-row corpus (under FEATURE_VERSION v3)** — recorded here because the
+gate cannot record it. Every figure below is read on that 2026-08-21 corpus and
+on no other: it held 292 rows, of which 272 reached a fit, the other 20 being
+the free replay dropped by ``--on-duplicate first-labeled``. Both denominators
+appear below and each number says which one it is read on.
+
+**The live corpus has since grown to 615 rows (verified 2026-08-27), so an
+``make ac3-continuity`` re-run is OWED and these numbers have not been
+re-measured against it.** They are kept as the dated snapshot they are rather
+than deleted, because the pilot comparison they encode is the only record of
+it; do not read them as a current verification.
 
 *On the pilot's 168/44 split:*
 

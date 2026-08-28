@@ -157,18 +157,35 @@ SCREEN_SOURCE_REUSED_UNSTAMPED = "reused_unstamped"
 
 VALIDATED_PROVENANCE_KEYS: tuple[str, ...] = (
     "labels_sha256",
+    "session_manifests_sha256",
     "baseline",
     "iters",
     "beam_width",
 )
 """Which recorded provenance keys a REUSE must match.
 
-``labels_sha256`` is the authoritative identity of the corpus; ``labels_path``
-is informational, so the same store reached through a different absolute path
-(a worktree vs the main checkout) must not spuriously refuse. ``git_sha`` and
-``generated_at`` are recorded and NOT compared: ``--reuse-existing`` exists to
-carry an expensive rung across a code change to a cheap one, so refusing on a
-different HEAD would refuse every use of the flag it was added for."""
+``labels_sha256`` is the authoritative identity of the corpus ROWS;
+``labels_path`` is informational, so the same store reached through a different
+absolute path (a worktree vs the main checkout) must not spuriously refuse.
+``git_sha`` and ``generated_at`` are recorded and NOT compared:
+``--reuse-existing`` exists to carry an expensive rung across a code change to
+a cheap one, so refusing on a different HEAD would refuse every use of the flag
+it was added for.
+
+``session_manifests_sha256`` is here because the row hash is NOT the whole
+identity of a screen's inputs. Every rung is scored over
+:func:`~catan_rl.setup_phase.corpus.fresh_exam_picks`, which resolves each row's
+reveal arm and live scorer version by joining on ``session_id`` through
+:func:`~catan_rl.setup_phase.corpus.session_metadata` — i.e. out of
+``sessions/*/manifest.json``. Editing a manifest's ``reveal_mode`` or
+``scorer_version`` therefore moves rows in and out of the exam population
+without changing one byte of ``scenarios.jsonl``, and a reuse validated on the
+corpus hash alone would rank a number measured over a DIFFERENT population.
+
+**The reason above is the reason.** An earlier framing said this hash was
+needed because "the tool adds rows"; that is wrong twice over — added rows
+already change ``labels_sha256``, and no tool in this slice writes any. It is
+recorded here so the next reader does not inherit the wrong justification."""
 
 
 class ScreenReuseError(RuntimeError):
@@ -193,10 +210,30 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def _session_manifests_sha256(data_dir: Path) -> str:
+    """Identity of the session manifests the exam population is resolved from.
+
+    Hashes each ``sessions/<id>/manifest.json`` in sorted order, folding in the
+    session directory NAME rather than the absolute path — the same reason
+    ``labels_path`` is not validated: a worktree must not refuse a reuse merely
+    for reaching the same store from elsewhere. A data dir with no ``sessions``
+    directory hashes to the digest of the empty string, which is well defined
+    and compares equal to another such dir.
+    """
+    digest = hashlib.sha256()
+    for manifest in sorted(Path(data_dir).glob("sessions/*/manifest.json")):
+        digest.update(manifest.parent.name.encode())
+        digest.update(b"\0")
+        digest.update(manifest.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
 def screen_provenance(
     *,
     labels_path: Path,
     labels_sha256: str,
+    session_manifests_sha256: str,
     baseline: Path,
     iters: int,
     git_sha: str,
@@ -212,6 +249,7 @@ def screen_provenance(
         "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "labels_path": str(labels_path),
         "labels_sha256": labels_sha256,
+        "session_manifests_sha256": session_manifests_sha256,
         "baseline": str(baseline),
         "iters": int(iters),
         "git_sha": git_sha,
@@ -356,6 +394,7 @@ def main() -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     written: list[dict[str, Any]] = []
     labels_sha256 = _sha256(args.labels)
+    session_manifests_sha256 = _session_manifests_sha256(args.labels.parent)
     git_sha = _git_sha()
 
     def screen(
@@ -373,6 +412,7 @@ def main() -> int:
         provenance = screen_provenance(
             labels_path=args.labels,
             labels_sha256=labels_sha256,
+            session_manifests_sha256=session_manifests_sha256,
             baseline=args.baseline,
             iters=args.iters,
             git_sha=git_sha,

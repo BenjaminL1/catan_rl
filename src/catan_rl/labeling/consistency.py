@@ -28,14 +28,19 @@ has to reconcile a number against a differently-derived one.
     FORCED-ORIGINAL replay: the draft is advanced with the ORIGINAL pick after
     every submit, so pick *k* of the replay is the same POSITION as pick *k* of
     the original regardless of what the owner just chose. This is the unbiased
-    estimator and the one D0 asks for. The pre-2026-08-21 corpus has none of
-    these — ``replay_of`` did not exist when the free replay was run.
+    estimator and the one D0 asks for. The pre-2026-08-21 corpus had none of
+    these — ``replay_of`` did not exist when the free replay was run — but the
+    2026-08-24 replay session (``1c49177d``) wrote 44, and ``linked`` reads
+    **32/44 = 72.7%** on the live store, which is why ``auto`` now resolves
+    here rather than to the banked ``free_replay`` 35%.
 
 ``free_replay`` (:data:`ESTIMATOR_FREE_REPLAY`, :func:`free_replay_pairs`)
     Un-annotated re-labels recovered by joining on ``(game_seed,
     draft_position)`` alone. **This is the estimator that produced the banked
-    D0 RESULT** — on the 292-row store it yields exactly 7/20 = 35% overall,
-    pos1 4/5 degrading to pos4 0/5, road-given-same-settlement 3/7. It is biased
+    D0 RESULT** — it yielded exactly 7/20 = 35% overall on the then-292-row
+    store, pos1 4/5 degrading to pos4 0/5, road-given-same-settlement 3/7, and
+    still reproduces 7/20 = 35% on the live 615-row store (2026-08-27): the
+    pairs it joins on have not changed. It is biased
     DOWNWARD on picks 2-4: a free replay advances with its OWN picks, so once a
     pick disagrees, the later picks share a draft NUMBER with the original while
     standing on a different board position. Disagreement there mixes labeler

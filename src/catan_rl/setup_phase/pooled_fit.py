@@ -646,6 +646,23 @@ error — ``scorer_weights_v1.json`` must keep loading at HEAD (AC4)."""
 
 
 @dataclass(frozen=True)
+class PickDistribution:
+    """One row's masked-softmax distribution, in CANDIDATE space.
+
+    ``candidates[i]`` is the board vertex that slot ``i`` scores, and ``target``
+    indexes the owner's actual pick — the same convention
+    :func:`pooled_pick_grades` maps ``top1`` back through. Kept as candidate
+    space rather than 54-vertex space because that is the space the fit, the
+    gate and the u500 baseline all read the mask in; widening it here would
+    invent probability mass on illegal vertices.
+    """
+
+    candidates: tuple[int, ...]
+    scores: np.ndarray
+    target: int
+
+
+@dataclass(frozen=True)
 class LoadedArtifact:
     """Either kind of fitted setup artifact, loaded and identified.
 
@@ -694,6 +711,36 @@ class LoadedArtifact:
         assert self.static is not None
         return tuple(self.static.settlement.feature_names)
 
+    def pick_distributions(self, rows: Sequence[dict[str, Any]]) -> list[PickDistribution]:
+        """The raw candidate-space distribution behind each row's grade.
+
+        :meth:`pick_grades` reduces this to the six scalars the gate spends, and
+        a reader that wants to SEE why a pick was graded the way it was — which
+        vertices the head preferred, and by how much — has nowhere to get that
+        from. This is that view, and :meth:`pick_grades` is defined in terms of
+        it so the two can never disagree about which head scored which row.
+        """
+        design = self.settlement_design_name()
+        columns = self.design_columns()
+        examples = build_examples(rows, settlement_feature_subset=columns, design=design)
+        if self.pooled is not None:
+            scored = pooled_grades(self.pooled, examples, columns)
+        else:
+            assert self.static is not None
+            self.static.refuse_static_grading()
+            scored = [
+                (ex.settlement_target, self.static.settlement.score(ex.settlement_x))
+                for ex in examples
+            ]
+        return [
+            PickDistribution(
+                candidates=tuple(int(v) for v in ex.settlement_candidates),
+                scores=scores,
+                target=int(target),
+            )
+            for (target, scores), ex in zip(scored, examples, strict=True)
+        ]
+
     def pick_grades(self, rows: Sequence[dict[str, Any]]) -> list[PickGrade]:
         """Grade label ``rows`` with whichever head this artifact holds.
 
@@ -701,17 +748,11 @@ class LoadedArtifact:
         grading hands ONE candidate every pick, and the candidate may be either
         kind.
         """
-        design = self.settlement_design_name()
-        columns = self.design_columns()
-        if self.pooled is not None:
-            examples = build_examples(rows, settlement_feature_subset=columns, design=design)
-            return pooled_pick_grades(self.pooled, examples, columns)
-        from catan_rl.setup_phase.fit import settlement_grades
-
-        assert self.static is not None
-        return list(
-            settlement_grades(self.static, rows, settlement_feature_subset=columns, design=design)
-        )
+        out: list[PickGrade] = []
+        for dist in self.pick_distributions(rows):
+            grade = grade_scores(dist.scores, dist.target)
+            out.append(replace(grade, top1=dist.candidates[grade.top1]))
+        return out
 
     def published_weights(self) -> tuple[dict[str, float], str | None]:
         """``(weights, note)`` for the exam report's ``relational_weights``.

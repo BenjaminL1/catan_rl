@@ -335,24 +335,47 @@ where the owner's edge over u500 lives.
 estimator that produced it, its bias direction, and all three overall rates side
 by side under `estimators`:
 
-| Estimator | Pairs on | Bias | On the shipped 292-row store |
+| Estimator | Pairs on | Bias | On the live 615-row store (2026-08-27) |
 |---|---|---|---|
-| `linked` | `replay_of` | none — forced-original, every pick is the same position | **n = 0** (no forced-original replay run yet) |
+| `linked` | `replay_of` | none — forced-original, every pick is the same position | **32/44 = 72.7%**, Wilson [58, 84] (session `1c49177d`, 2026-08-24) |
 | `free_replay` | `(game_seed, draft_position)` alone | DOWNWARD on picks 2-4 (a free replay diverges after a disagreement) | **7/20 = 35%**, Wilson [18, 57] |
 | `same_position` | the above, filtered to identical `prior_picks` | UPWARD; cannot reach position 4 (selects on the outcome) | **6/8 = 75%** |
+
+All three re-verified on the live store on 2026-08-27; `free_replay` and
+`same_position` read exactly what they read on the 292-row store, because the
+rows they pair on have not changed.
 
 `free_replay` is the estimator the **banked D0 RESULT** was computed with —
 session `553464b8` predates `replay_of`, so it is a free replay of `4905bb4b`,
 and `--estimator free_replay` reproduces 7/20 = 35% / pos1 4/5 → pos4 0/5 /
-road 3/7 exactly. `--estimator auto` (the default) picks `linked` when linked
-pairs exist and falls back to `free_replay` otherwise, so the CLI's headline is
-the banked number today and the unbiased one the moment a `--replay-session`
-run lands. It never falls back to `same_position`: a 75% headline where the
+road 3/7 exactly. **The `linked` cell is no longer `n = 0`**: the 2026-08-24
+clarity-tagged replay session wrote 44 `replay_of` rows, so `--estimator auto`
+(the default) now resolves to **`linked`** and the CLI's headline is
+**32/44 = 72.7%**, NOT the banked 35%. Any citation must therefore carry the
+estimator name: the two numbers are different estimators on different rows,
+and the `linked` figure is not clear-restricted (only 1 of its 44 source rows
+was `clear`-tagged), so it does not retire the banked ceiling. `auto` never
+falls back to `same_position`: a 75% headline where the
 ratified ceiling is 35% would invite exactly the wrong recalibration of the
 bar structure D0 exists to set. Road agreement is
 reported as `road_given_same_settlement`: a setup road must be incident to the
 settlement just placed, so a road compared across two different settlements is a
 comparison across two different legal sets, not a labeler-noise measurement.
+
+**`replay_of` means ONE thing, and stays that way** (spec
+`miss-review-and-clarity-ceiling` D5). `pair_replay_rows` — and therefore the
+`linked` estimator — pairs on `replay_of` and on nothing else. Its published
+bias string asserts *"unbiased: forced-original"*, which is true only of rows
+written by `--replay-session` / `--replay-boards`, where the draft is advanced
+with the ORIGINAL pick and no reveal overlay is ever assigned. A future
+re-presentation mode with different semantics — a reveal-exposed review pass,
+say — must therefore carry a DISTINCT field (`review_of`, or `replay_kind`)
+rather than reuse this one, and `pair_replay_rows` must keep defaulting to
+D0-protocol rows only. A second field is cheaper than an honest widening of
+`linked`: absorbing 32 reveal-exposed rows into the 44 D0 pairs would leave the
+pool 76% contaminated while still publishing "unbiased". The rule is pinned by
+`tests/unit/labeling/test_replay_and_v3_store.py::TestConsistencyArithmetic::test_a_review_only_link_is_NOT_absorbed_into_the_linked_pool`.
+The `miss-review` viewer avoids the question entirely by writing no label row.
 
 Replay rows are IDENTIFIABLE to both downstream consumers by identity (the
 `replay_of` link), but only one of them excludes on it. The scorer fit

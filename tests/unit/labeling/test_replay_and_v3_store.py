@@ -768,6 +768,24 @@ class TestConsistencyArithmetic:
         assert "road" not in report
         assert report["settlement"]["picks_2_4"]["n"] == 1
 
+    def test_a_review_only_link_is_NOT_absorbed_into_the_linked_pool(self) -> None:
+        """D5 of ``miss-review-and-clarity-ceiling``: ``replay_of`` is not
+        overloaded.
+
+        The ``linked`` estimator's stated bias is *"unbiased: forced-original"*,
+        which is true only of rows written by ``--replay-session`` /
+        ``--replay-boards``. A future review variant that wrote label rows must
+        therefore carry a DISTINCT field, and ``pair_replay_rows`` must pair on
+        ``replay_of`` and on nothing else — otherwise a reveal-exposed row would
+        silently join a pool whose whole claim is that no reveal touched it.
+        This pins the filter, so the widening would have to be deliberate.
+        """
+        review = _row("v1", pos=1, vertex=10, edge=1)
+        review["review_of"] = "o1"
+        rows = [_row("o1", pos=1, vertex=10, edge=1), review]
+        assert pair_replay_rows(rows) == []
+        assert consistency_report(rows)["estimator"] != ESTIMATOR_LINKED
+
     def test_dangling_replay_of_raises(self) -> None:
         with pytest.raises(ConsistencyError, match="not in the corpus"):
             pair_replay_rows([_row("r1", pos=1, vertex=1, edge=1, replay_of="ghost")])
